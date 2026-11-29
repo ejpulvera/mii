@@ -6,19 +6,19 @@ __pycache__/
 htmlcov/
 site/
 # never commit data, weights or bundles
-datasets/
-models/
-features/
-cache/
+/datasets/
+/models/
+/features/
+/cache/
 cdss_bundle/
 *.h5
 *.keras
 *.npy
 *.dcm
 # model weights, bundles and results from Paperspace (keep them outside the repo)
-releases/
+/releases/
 cdss_bundle*/
-results/
+/results/
 *.pt
 *.pth
 *.ckpt
