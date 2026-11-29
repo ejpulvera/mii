@@ -106,3 +106,6 @@ branch = true
 [tool.coverage.report]
 fail_under = 85
 omit = ["src/mii/web/*", "src/mii/inference/*"]  # covered by tests/golden when a bundle is present
+
+[tool.uv]
+conflicts = [[{ extra = "inference" }, { extra = "inference-v2" }]]
