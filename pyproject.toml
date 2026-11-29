@@ -94,6 +94,7 @@ select = ["E", "F", "I", "B", "UP", "S"]
 ignore = ["S101"]
 
 [tool.ruff.lint.per-file-ignores]
+"src/mii/web/theme.py" = ["E501", "S608"]  # one CSS string; S608 mistakes it for SQL
 "tests/**" = ["S105", "S106", "S603"]  # made-up test passwords; e2e tests start the app as a subprocess
 
 [tool.mypy]

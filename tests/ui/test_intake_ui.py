@@ -39,7 +39,7 @@ async def test_identifier_in_code_is_refused(user: User) -> None:
     user.find("Patient code").type("Maria Santos")
     user.find("Birth year").type("1970")
     user.find("Referring clinic or screening site").type("Cebu screening site 2")
-    user.find(kind=ui.button, content="Create case and add images").click()
+    user.find(kind=ui.button, content="Save draft").click()
     await user.should_see("This looks like a name. Use the pseudonymised code instead.")
     with session_scope() as s:
         assert s.exec(select(ExamCase)).first() is None
@@ -51,7 +51,7 @@ async def test_register_and_upload(user: User, store: ImageStore, make_image: Ca
     user.find("Patient code").type("PT-2026-0187")
     user.find("Birth year").type("1970")
     user.find("Referring clinic or screening site").type("Cebu screening site 2")
-    user.find(kind=ui.button, content="Create case and add images").click()
+    user.find(kind=ui.button, content="Save draft").click()
     await user.should_see("Right breast: no images")
     await user.should_see("Draft: images missing or need fixing")
 

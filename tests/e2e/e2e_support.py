@@ -63,4 +63,5 @@ def sign_in(page: Page, who: str) -> None:
     page.get_by_label("E-mail").fill(ACCOUNTS[who][0])
     page.get_by_label("Password").fill(PASSWORD)
     page.get_by_role("button", name="Sign in").click()
-    page.get_by_role("button", name="Sign out").wait_for()
+    page.wait_for_url(lambda url: "/login" not in url and "/auth/" not in url)
+    page.get_by_role("heading", level=1).wait_for()

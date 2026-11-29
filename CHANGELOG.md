@@ -5,6 +5,33 @@ publishes the matching section below as the GitHub Release.
 
 ## [Unreleased]
 
+### Changed
+- Every screen now follows the SRS wireframes (W1–W10), with the same colours, fonts and cards:
+  - A floating sidebar replaces the top bar. It has the M2 logo, the role's screens, the unread-High count,
+    the decision-support note and the signed-in user.
+  - Each screen has a title and subtitle at the top, with its main action on the right.
+  - W1 sign-in: a hero panel and a sign-in card.
+  - W2 worklist: clickable stat cards, tier chips and pill filters, and aligned table columns. The probability
+    bar is filled in the tier's colour. Keyboard hints sit at the bottom, and the list shows 25 rows per page.
+  - W3 register: case details and mammograms side by side, with drop tiles that preview each uploaded view.
+  - W4 analysis: a progress screen with a step list and the case summary.
+  - W5/W5b/W6 case result: the viewer fits the window. Heat-map, opacity and zoom change instantly without
+    redrawing. The result panel and the override dialog follow the wireframes, including tier pills with
+    shapes.
+  - W7 history: a table, the 30-day figures and the case's audit trail as a timeline.
+  - W8 model card: four cards, including the performance table and a tier-coloured threshold bar.
+  - W9 administration: a users table with avatars and status pills, service health with status marks, and
+    audit and results exports.
+  - W10 report: an A4 paper preview with the switches beside it.
+- Responsive layout. Content is centred and capped in width on large screens. Below 1280 px the side panels
+  stack. Below 1024 px the sidebar becomes a drawer opened from a top bar. Below 640 px the viewer's
+  thumbnails move to a row.
+- Technologists can see the images they uploaded (not heat-maps or results).
+
+### Added
+- `tests/e2e/test_responsive.py`: at six screen sizes, every screen must load without scrolling sideways, and
+  the sidebar must be shown or behind the menu button as expected.
+
 ## [1.0.0] - 2026-11-30
 
 First release: every functional requirement (FR-01 to FR-25) and the release exit criteria of the SRS.

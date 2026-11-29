@@ -52,7 +52,7 @@ def test_technologist_registers_and_analyses_with_the_keyboard(page: Page, live:
     page.keyboard.type("1965")
     tab_to(page, "Referring clinic or screening site")
     page.keyboard.type("Cebu screening site 2")
-    tab_to(page, "Create case and add images")
+    tab_to(page, "Save draft")
     page.keyboard.press("Enter")
     expect(page.get_by_role("button", name="Run analysis")).to_be_visible()
     for slot in ("R-CC", "L-CC", "R-MLO", "L-MLO"):
@@ -95,6 +95,6 @@ def test_radiologist_overrides_with_the_keyboard(page: Page) -> None:
     page.keyboard.press("Enter")
     expect(page).to_have_url(re.compile("/worklist$"))  # the next awaiting case, or the worklist when none is left
     page.goto("/history")
-    row = page.get_by_text("PT-2026-0902").locator("xpath=..")
+    row = page.locator(".mii-tr").filter(has_text="PT-2026-0902")
     expect(row).to_contain_text("Intermediate")
     expect(row).to_contain_text("Override")
