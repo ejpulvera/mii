@@ -36,6 +36,19 @@ bundles still load (v2 needs the optional `inference-v2` extra).
 - PyTorch is pinned (`torch==2.15.0`, CPU build in the Dockerfile). Keep it on the version in the bundle's `bundle.json` `library_versions`; change it only together with a new bundle and a passing parity test.
 - `research/` holds copies of `mii_core.py`, `mii_fm.py` and `mii_v4.py` from the research code (and `cdss_utils.py` for v2 bundles). Copy them again whenever the research code changes.
 
+## Run the web app locally (Sprint 1: sign-in, roles, idle lock, audit log)
+
+```bash
+docker compose up -d db
+alembic upgrade head
+python -m mii.cli create-user --email you@clinic.example --name "Your Name" --role administrator
+python -m mii.web
+```
+
+Open http://localhost:8080 and sign in. Roles: `technologist`, `radiologist`, `administrator`, `model_developer`.
+After 5 wrong passwords an account locks; unlock it with `python -m mii.cli unlock-user --email ...`.
+The audit log is append-only: the database itself rejects UPDATE, DELETE and TRUNCATE on `audit_log`.
+
 ## Develop in Codespaces
 
 Open the repository in a codespace (`.devcontainer/` installs Python 3.12, uv, Playwright and starts PostgreSQL + Azurite).

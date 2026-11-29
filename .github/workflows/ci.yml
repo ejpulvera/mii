@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v3
-      - run: uv venv && uv pip install -e ".[dev]"
+      - run: uv venv && uv pip install -e ".[web,dev]"
       - run: uv run ruff check . && uv run ruff format --check .
       - run: uv run mypy
 
