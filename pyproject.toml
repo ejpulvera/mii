@@ -46,7 +46,7 @@ inference = [
 ]
 inference-v2 = [
   # only to serve the older Keras .h5 bundles (mii-cbis-1.0)
-  "tensorflow-cpu==2.20.0",
+  "tensorflow-cpu==2.21.0",
   "keras==3.10.0",
   "matplotlib>=3.8",
   "seaborn>=0.13",
