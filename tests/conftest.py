@@ -60,11 +60,15 @@ def store(tmp_path: Path) -> Iterator[storage.ImageStore]:
     storage._store = None
 
 
+_shade = iter(range(10_000))
+
+
 def _png(width: int = 896, height: int = 1152, fmt: str = "PNG") -> bytes:
+    """A different grey level on every call, so two views are never byte-identical by accident."""
     from PIL import Image
 
     out = io.BytesIO()
-    Image.new("L", (width, height), 128).save(out, format=fmt)
+    Image.new("L", (width, height), 40 + next(_shade) % 200).save(out, format=fmt)
     return out.getvalue()
 
 

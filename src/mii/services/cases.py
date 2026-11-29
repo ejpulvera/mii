@@ -145,6 +145,15 @@ def add_image(
     probe = imaging.probe(data, kind)
     stored = imaging.deidentify_dicom(data) if kind is FileKind.DICOM and probe.readable else data
     quality = quality_check(probe, laterality, view)
+    sha = hashlib.sha256(stored).hexdigest()
+    twin = session.exec(select(CaseImage).where(CaseImage.case_id == case.case_id, CaseImage.sha256 == sha)).first()
+    if twin is not None and (twin.laterality, twin.view) != (laterality.value, view.value):
+        same = slot_label(twin.laterality, twin.view)
+        quality = QualityResult(
+            False,
+            (f"This file is the same as the {same} image. Upload the {view.value} view of the "
+             f"{'right' if laterality is Laterality.RIGHT else 'left'} breast.",) + quality.problems,
+        )  # fmt: skip
 
     old = session.exec(
         select(CaseImage).where(
@@ -160,7 +169,7 @@ def add_image(
     uri = store.put(f"{case.case_id}/{image_id}.{kind.value}", stored)
     image = CaseImage(
         image_id=image_id, case_id=case.case_id, laterality=laterality.value, view=view.value, file_kind=kind.value,
-        blob_uri=uri, sha256=hashlib.sha256(stored).hexdigest(), size_bytes=len(stored), width=probe.width,
+        blob_uri=uri, sha256=sha, size_bytes=len(stored), width=probe.width,
         height=probe.height, check_passed=quality.passed, check_message=quality.message[:500], uploaded_by=by,
     )  # fmt: skip
     session.add(image)
