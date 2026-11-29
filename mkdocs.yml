@@ -1,0 +1,14 @@
+site_name: MII documentation
+site_description: Mammographic Implicit Insight (says "M2")
+theme:
+  name: material
+  font: { text: Atkinson Hyperlegible, code: JetBrains Mono }
+  palette: { primary: custom, accent: custom }
+  features: [navigation.sections, search.highlight, content.code.copy]
+extra_css: [stylesheets/mii.css]
+plugins: [search, mkdocstrings]
+nav:
+  - Home: index.md
+  - User guide: user-guide.md
+  - Administrator guide: admin-guide.md
+  - Developer guide: developer-guide.md

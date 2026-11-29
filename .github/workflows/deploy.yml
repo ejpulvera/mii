@@ -1,0 +1,45 @@
+name: deploy
+on:
+  push: { tags: ["v*.*.*"] }
+permissions: { contents: read, packages: write }
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - run: |
+          IMG=ghcr.io/${{ github.repository_owner }}/mii-inference:${{ github.ref_name }}
+          docker build -f docker/inference.Dockerfile -t "$IMG" .
+          docker push "$IMG"
+
+  web:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      # Heroku runs the Procfile release phase (alembic upgrade head, from Sprint 2) before switching traffic
+      - run: git push --force https://heroku:${{ secrets.HEROKU_API_KEY }}@git.heroku.com/${{ vars.HEROKU_APP }}.git HEAD:main
+
+  inference:
+    runs-on: ubuntu-latest
+    needs: images
+    environment: production
+    steps:
+      - uses: azure/login@v2
+        with: { creds: "${{ secrets.AZURE_CREDENTIALS }}" }
+      - uses: azure/container-apps-deploy-action@v2
+        with:
+          containerAppName: mii-inference
+          resourceGroup: ${{ vars.AZURE_RG }}
+          imageToDeploy: ghcr.io/${{ github.repository_owner }}/mii-inference:${{ github.ref_name }}
+
+  smoke:
+    runs-on: ubuntu-latest
+    needs: [web, inference]
+    steps:
+      - run: curl --fail --retry 10 --retry-delay 15 https://${{ vars.MII_DOMAIN }}/healthz
+      - run: curl --fail --retry 10 --retry-delay 15 ${{ vars.MII_INFERENCE_URL }}/v1/health

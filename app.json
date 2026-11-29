@@ -1,0 +1,15 @@
+{
+  "name": "MII (says M2)",
+  "description": "Mammographic Implicit Insight: breast cancer risk-triage decision support",
+  "stack": "heroku-24",
+  "buildpacks": [{ "url": "heroku/python" }],
+  "formation": { "web": { "quantity": 1, "size": "basic" } },
+  "addons": [{ "plan": "heroku-postgresql:essential-0" }],
+  "env": {
+    "MII_ENVIRONMENT": { "value": "review" },
+    "MII_SESSION_SECRET": { "generator": "secret" }
+  },
+  "environments": {
+    "review": { "addons": ["heroku-postgresql:essential-0"] }
+  }
+}
