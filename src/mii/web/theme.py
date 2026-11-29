@@ -222,7 +222,7 @@ a.nicegui-link {{ color: {T["pine"]}; }}  /* Quasar's default link blue is 3.7:1
   border-radius: 50%; animation: miiSpin .9s linear infinite; }}
 @keyframes miiSpin {{ to {{ transform: rotate(360deg); }} }}
 .mii-fade {{ animation: miiFade .18s ease-out; }}
-@keyframes miiFade {{ from {{ opacity: 0; transform: translateY(3px); }} to {{ opacity: 1; transform: none; }} }}
+@keyframes miiFade {{ 0% {{ opacity: 0; transform: translateY(3px); }} 100% {{ opacity: 1; transform: none; }} }}
 
 /* ---- W3 image tiles ---- */
 .mii-tiles {{ display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; flex-shrink: 0; }}

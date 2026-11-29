@@ -1,11 +1,14 @@
 version: 2
 updates:
-    - package-ecosystem: pip
+  - package-ecosystem: pip
     directory: "/"
     schedule: { interval: weekly }
     ignore:
       - dependency-name: "tensorflow-cpu"
       - dependency-name: "keras"
       - dependency-name: "torch"
+      # sentry-sdk 3 renamed the privacy options (send_default_pii -> data_collection); move deliberately
+      - dependency-name: "sentry-sdk"
+        update-types: ["version-update:semver-major"]
   - { package-ecosystem: github-actions, directory: "/", schedule: { interval: weekly } }
   - { package-ecosystem: docker, directory: "/docker", schedule: { interval: weekly } }
