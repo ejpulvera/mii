@@ -17,6 +17,7 @@ from fastapi import HTTPException, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from nicegui import app, ui
 
+from mii import jobs
 from mii.db.session import session_scope
 from mii.domain.access import HOME, Role, Screen, allowed
 from mii.domain.audit import Action
@@ -25,7 +26,7 @@ from mii.domain.triage import Thresholds, Tier, assign_tier, worklist_key
 from mii.services import audit
 from mii.services.auth import authenticate, get_user
 from mii.settings import Settings
-from mii.web import guard, intake
+from mii.web import guard, intake, models_page
 from mii.web.theme import CSS, T
 
 TH = Thresholds(0.165, 0.504)  # mii-cbis-3.0; read from GET /v1/model in production
@@ -294,7 +295,7 @@ def build() -> None:
     protected(Screen.CASE_RESULT, "Case result")(placeholder(4, "The result viewer"))
     protected(Screen.HISTORY, "Case history")(placeholder(5, "Case history and search"))
     protected(Screen.MODEL_CARD, "Model card")(placeholder(5, "The model card"))
-    protected(Screen.MODEL_ADMIN, "Model versions")(placeholder(3, "Bundle upload and validation"))
+    models_page.register_page(protected, _session)
 
     @protected(Screen.ADMIN, "Administration")
     def admin() -> None:
@@ -325,6 +326,9 @@ def storage_secret(settings: Settings) -> str:
 def main() -> None:
     settings = Settings()
     build()
+    if jobs.queue_enabled():  # the analysis worker runs in this process (FR-07)
+        app.on_startup(jobs.start_worker)
+        app.on_shutdown(jobs.stop_worker)
     app.storage.max_tab_storage_age = timedelta(hours=12).total_seconds()
     ui.run(
         title="MII",

@@ -11,11 +11,16 @@ Where the bundle comes from (first match wins):
   2. MII_MODEL_VERSION + MII_STORAGE_CONNECTION - downloads <version>.zip from the private
      Azure Blob container MII_MODEL_CONTAINER (default "models") into MII_CACHE_DIR, then unzips it.
 The bundle is refused if any file's SHA-256 differs from checksums.json (FR-24).
+
+v4 responses also carry, per view, the heat-map mapped back onto the original image (FR-11): the canvas is
+the breast crop, flipped so the chest wall is on the left and stretched to 1152 x 896, so the map is
+resized to the crop box, flipped back and placed at the crop position.
 """
 
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import sys
@@ -24,6 +29,52 @@ import time
 import zipfile
 from pathlib import Path
 from typing import Any
+
+HEATMAP_MAX_SIDE = 1024  # long side of the stored original-geometry heat-map (the viewer scales it up)
+
+
+def heat_to_original(heat: Any, img: Any, pp: dict[str, Any], crop_box: Any) -> tuple[Any, dict[str, Any]]:
+    """Undo canvas_with_masks(): canvas-sized heat (0-1) -> heat on the original image's pixel grid.
+
+    crop_box is mii_core.breast_crop_box(img) (masked crop, mask, (x, y, w, h)); the flip decision is the same
+    rule canvas_with_masks() uses, applied to the same masked crop, so the map lands where the model looked.
+    """
+    import cv2  # noqa: PLC0415
+    import numpy as np  # noqa: PLC0415
+
+    height, width = img.shape[:2]
+    if pp.get("CROP_BREAST", True):
+        crop, _, (x, y, w, h) = crop_box
+    else:
+        crop, (x, y, w, h) = img, (0, 0, width, height)
+    half = crop.shape[1] // 2
+    flipped = bool(pp.get("ORIENT_LEFT", True) and crop[:, :half].sum() < crop[:, half:].sum())
+    local = cv2.resize(np.asarray(heat, np.float32), (int(w), int(h)), interpolation=cv2.INTER_LINEAR)
+    if flipped:
+        local = cv2.flip(local, 1)
+    full = np.zeros((height, width), np.float32)
+    full[y : y + h, x : x + w] = local
+    geometry = {
+        "original_size": [int(width), int(height)],
+        "crop_box": [int(x), int(y), int(w), int(h)],
+        "flipped": flipped,
+    }
+    return full, geometry
+
+
+def encode_heat_png(full: Any) -> str:
+    """8-bit grey PNG of the heat (0-1), long side at most HEATMAP_MAX_SIDE, base64."""
+    import cv2  # noqa: PLC0415
+    import numpy as np  # noqa: PLC0415
+
+    h, w = full.shape[:2]
+    scale = min(1.0, HEATMAP_MAX_SIDE / max(h, w))
+    small = cv2.resize(full, (max(1, round(w * scale)), max(1, round(h * scale))), interpolation=cv2.INTER_AREA)
+    ok, png = cv2.imencode(".png", np.clip(small * 255.0, 0, 255).astype(np.uint8))
+    if not ok:
+        raise ValueError("could not encode the heat-map")
+    return base64.b64encode(png.tobytes()).decode()
+
 
 _REPO = Path(__file__).resolve().parents[3]
 RESEARCH_DIR = Path(os.environ.get("MII_RESEARCH_DIR", _REPO / "research"))
@@ -121,6 +172,42 @@ class BundleModel:
     def version(self) -> str:
         return str(self.meta["version"])
 
+    @property
+    def bundle_sha256(self) -> str:
+        """Fingerprint of the whole bundle: the SHA-256 of checksums.json, which lists every file's SHA-256."""
+        return hashlib.sha256((self.dir / "checksums.json").read_bytes()).hexdigest()
+
+    def validate(self, atol: float = 1e-4) -> dict[str, Any]:
+        """FR-24: score every golden case through the same path as clinical requests and compare."""
+        gj = self.dir / "golden" / "expected.json"
+        if not gj.exists():
+            return {"passed": False, "reason": "the bundle has no golden set", "cases": []}
+        golden = json.loads(gj.read_text())
+        cases = []
+        for case in golden["cases"]:
+            files = case.get("files", [case["file"]])[: self.max_views]
+            uploads = [((self.dir / "golden" / f).read_bytes(), Path(f).name) for f in files]
+            got = self.predict_files(uploads, with_heatmap=False)
+            diff = abs(float(got["probability_malignant"]) - float(case["probability_malignant"]))
+            cases.append(
+                {
+                    "files": files,
+                    "expected": case["probability_malignant"],
+                    "got": got["probability_malignant"],
+                    "diff": round(diff, 6),
+                    "tier_ok": got["risk_tier"] == case["risk_tier"],
+                }
+            )
+        passed = bool(cases) and all(c["diff"] <= atol and c["tier_ok"] for c in cases)
+        return {
+            "passed": passed,
+            "atol": atol,
+            "max_diff": max((c["diff"] for c in cases), default=None),
+            "model_version": self.version,
+            "bundle_sha256": self.bundle_sha256,
+            "cases": cases,
+        }
+
     def predict_bytes(self, data: bytes, filename: str, with_heatmap: bool = True) -> dict[str, Any]:
         """Score one uploaded mammogram (DICOM, PNG or JPEG bytes)."""
         return self.predict_files([(data, filename)], with_heatmap=with_heatmap)
@@ -141,6 +228,13 @@ class BundleModel:
                     paths.append(tmp.name)
             arg = paths if self.max_views > 1 else paths[0]
             res = self.predictor.predict(arg, with_heatmap=with_heatmap)
+            originals = []
+            if with_heatmap and self.framework == "pytorch-v4":
+                pp = self.meta["preprocessing"]
+                for path, view in zip(paths, res["views"], strict=True):
+                    img = self.U.read_mammogram(path)
+                    full, geometry = heat_to_original(view["heatmap"], img, pp, self.U.breast_crop_box(img))
+                    originals.append({"heatmap_original_png_base64": encode_heat_png(full), "geometry": geometry})
         finally:
             for p in paths:
                 os.unlink(p)
@@ -157,5 +251,7 @@ class BundleModel:
             out.update(encode(res["overlay_bgr"], res["heatmap"]))
             if "views" in res:
                 out["views"] = [encode(v["overlay_bgr"], v["heatmap"]) for v in res["views"]]
+                for view, original in zip(out["views"], originals, strict=False):
+                    view.update(original)
         out["latency_s"] = round(time.time() - t0, 3)
         return out

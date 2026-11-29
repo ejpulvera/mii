@@ -6,6 +6,7 @@ Endpoints
   POST /v1/predict          multipart upload of one mammogram (field `file`), plus optionally the other view of
                             the same breast (field `file2`, v4 bundles) -> probability, tier, contributions, heat-maps
   POST /v1/predict-url      JSON {case_id, image_url, image_url2?}: same, for short-lived signed Blob URLs
+  POST /v1/validate         FR-24: re-score the bundle's golden set through this service and compare (minutes)
 POST endpoints require the X-MII-Secret header (shared with the web app).
 """
 
@@ -75,7 +76,20 @@ def health() -> dict[str, Any]:
 @app.get("/v1/model")
 def model_card() -> dict[str, Any]:
     m = _model()
-    return {"model_version": m.version, "thresholds": m.meta["thresholds"], "model_card": m.model_card}
+    return {
+        "model_version": m.version,
+        "format": m.meta.get("format", m.meta.get("framework")),
+        "bundle_sha256": m.bundle_sha256,
+        "thresholds": m.meta["thresholds"],
+        "calibration": m.meta.get("calibration"),
+        "model_contributions": m.meta.get("block_importance"),
+        "model_card": m.model_card,
+    }
+
+
+@app.post("/v1/validate", dependencies=[Depends(require_secret)])
+def validate() -> dict[str, Any]:
+    return _model().validate()
 
 
 @app.post("/v1/predict", dependencies=[Depends(require_secret)])

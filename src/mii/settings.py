@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     sentry_dsn: str = ""
     session_idle_minutes: int = 15
     environment: str = "local"
+    run_worker: bool = True  # the analysis worker runs inside the web process (Heroku: one dyno)
 
     @field_validator("database_url")
     @classmethod

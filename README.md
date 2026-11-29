@@ -61,6 +61,30 @@ Images go to Azurite locally, so start it with the database: `docker compose up 
 Without Docker, set `MII_STORAGE_CONNECTION=file:///absolute/path/outside/the/repo` in `.env`.
 Without `MII_FERNET_KEY`, a local key is created once in `~/.config/mii/dev-fernet.key`. Production must set it.
 
+## Sprint 3: analysis and model versions
+
+**Run analysis** (technologist) queues the case; the worker inside the web process (Procrastinate, a job
+table in PostgreSQL) sends each breast's views to the inference service together, stores the calibrated and
+uncalibrated probability, tier, CNN contributions and the heat-maps mapped back onto the original images
+(encrypted), and gives the case the higher of its breasts' tiers. A failure is retried up to 3 times, then
+the case shows "Analysis failed" with the reason and a **Try again** button.
+
+Only a validated model version scores patients (FR-24). A model developer opens **Model versions** and clicks
+**Validate and activate this bundle**: the inference service re-scores its golden set and every probability
+must match the notebook within 0.0001. Rollback = point the service at the previous version, then
+**Activate (rollback)** it here.
+
+Locally, run both services:
+
+```bash
+docker compose up -d db azurite
+alembic upgrade head
+MII_BUNDLE_DIR=$HOME/mii-bundles/mii-cbis-3.0 MII_INFERENCE_SECRET=dev uvicorn mii.inference.api:app --port 8001
+MII_INFERENCE_SECRET=dev python -m mii.web
+```
+
+(each `uvicorn` / `python -m mii.web` in its own Terminal tab; `.env` can hold `MII_INFERENCE_SECRET=dev`).
+
 ## Develop in Codespaces
 
 Open the repository in a codespace (`.devcontainer/` installs Python 3.12, uv, Playwright and starts PostgreSQL + Azurite).
