@@ -33,3 +33,5 @@ kaggle.json
 .mypy_cache/
 .pytest_cache/
 .ruff_cache/
+mii-bundles/
+.DS_Store
