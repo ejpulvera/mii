@@ -7,8 +7,10 @@ Screens other than sign-in are placeholders until their sprint.
 
 from __future__ import annotations
 
+import io
 import os
 import secrets
+import uuid
 from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
@@ -16,22 +18,22 @@ from typing import Any
 from fastapi import HTTPException, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from nicegui import app, ui
+from PIL import Image
 
 from mii import jobs
+from mii.db.models import CaseImage
 from mii.db.session import session_scope
 from mii.domain.access import HOME, Role, Screen, allowed
 from mii.domain.audit import Action
 from mii.domain.session_policy import IDLE_MINUTES
-from mii.domain.triage import Thresholds, Tier, assign_tier, worklist_key
-from mii.services import audit
+from mii.services import analysis, audit, display, worklist
 from mii.services.auth import authenticate, get_user
+from mii.services.storage import image_store
 from mii.settings import Settings
-from mii.web import guard, intake, models_page
+from mii.web import guard, intake, models_page, reading, worklist_page
 from mii.web.theme import CSS, T
 
-TH = Thresholds(0.165, 0.504)  # mii-cbis-3.0; read from GET /v1/model in production
-DEMO = [("C-10442", 0.91), ("C-10441", 0.44), ("C-10440", 0.06)]
-ICON = {Tier.HIGH: "warning", Tier.INTERMEDIATE: "change_history", Tier.LOW: "circle"}
+PRIVATE = {"Cache-Control": "no-store"}  # mammograms are never cached by the browser or a proxy
 DISCLAIMER = "For clinical decision support only. Not a diagnosis. Uses pseudonymised patient codes."
 ROLE_LABEL = {
     Role.TECHNOLOGIST: "Radiologic technologist",
@@ -148,10 +150,34 @@ def _shell(title: str) -> None:
                 if allowed(role, screen):
                     ui.link(label, guard.PATHS[screen]).classes("font-bold").style(f"color:{T['ink']}")
         with ui.row().classes("items-center gap-4"):
+            if allowed(role, Screen.CASE_RESULT):
+                _high_badge()
             ui.label(f"{name} · {ROLE_LABEL[role]}").style(f"color:{T['ink2']}")
             ui.button("Sign out", on_click=lambda: ui.navigate.to("/logout")).props("outline")
     ui.label(title).classes("text-3xl font-bold mt-4")
     ui.label("Decision support only. The radiologist makes the final call.").style(f"color:{T['ink2']}")
+
+
+def _high_badge() -> None:
+    """FR-14: unread High cases, refreshed every 5 s; a toast when a new one arrives (within 10 s of completion)."""
+    state = {"n": -1}
+    with ui.link(target="/worklist").classes("no-underline"):
+        badge = ui.label("").classes("px-3 py-1 rounded-full font-bold text-sm").mark("high-badge")
+
+    def update() -> None:
+        try:
+            with session_scope() as db:
+                n = worklist.unread_high(db)
+        except Exception:  # a database hiccup must not break the page; the next tick tries again
+            return
+        if state["n"] >= 0 and n > state["n"]:
+            ui.notify(f"New High-priority case on the worklist ({n} unread).", type="warning", position="top-right")
+        state["n"] = n
+        badge.text = f"▲ {n} High unread" if n else "No High unread"
+        badge.style(f"background:{T['high_s'] if n else T['canvas']};color:{T['high'] if n else T['ink3']}")
+
+    update()
+    ui.timer(5, update)
 
 
 def _check_idle() -> None:
@@ -273,17 +299,7 @@ def build() -> None:
         role = _current_role()
         return RedirectResponse(guard.PATHS[HOME[Role(role)]] if role else "/login")
 
-    @protected(Screen.WORKLIST, "Triage worklist")
-    def worklist() -> None:
-        rows = sorted(((c, p, assign_tier(p, TH)) for c, p in DEMO), key=lambda r: worklist_key(r[2], r[1]))
-        with ui.column().classes("mii-card p-6 w-full gap-2"):
-            ui.label("Demo cases until Sprint 4").classes("text-sm").style(f"color:{T['ink3']}")
-            for case, p, tier in rows:
-                with ui.row().classes("items-center gap-6"):
-                    ui.icon(ICON[tier]).style(f"color:{T[{'High': 'high', 'Intermediate': 'mid', 'Low': 'low'}[tier]]}")
-                    ui.label(tier.value).classes("w-32 font-bold")
-                    ui.label(case).classes("w-28")
-                    ui.label(f"{p:.2f}").classes("font-bold")
+    worklist_page.register_page(protected, _session)
 
     def placeholder(sprint: int, what: str) -> Callable[[], None]:
         def render() -> None:
@@ -292,7 +308,43 @@ def build() -> None:
         return render
 
     intake.register_pages(protected, _guard, _shell, _session)
-    protected(Screen.CASE_RESULT, "Case result")(placeholder(4, "The result viewer"))
+    protected(Screen.CASE_RESULT, "Case result")(
+        lambda: ui.label("Open a case from the worklist.").classes("mii-card p-6 w-full")
+    )
+    reading.register_page(_guard, _shell, _session)
+
+    def _media(image_id: str, heat: bool) -> Response:
+        role = _current_role()
+        if role is None:
+            raise HTTPException(status_code=401, detail="Sign in first.")
+        if not allowed(role, Screen.CASE_RESULT):
+            _record_denied(Screen.CASE_RESULT)
+            raise HTTPException(status_code=403, detail="Your role can't view mammograms.")
+        with session_scope() as db:
+            img = db.get(CaseImage, _uuid_or_404(image_id))
+            if img is None:
+                raise HTTPException(status_code=404, detail="No such image.")
+            png = display.mammogram_png(image_store().get(img.blob_uri), img.file_kind)
+            if not heat:
+                return Response(png, media_type="image/png", headers=PRIVATE)
+            stored = next(
+                (h for r in analysis.results(db, img.case_id) for h in r.heatmaps_json if h["image_id"] == image_id),
+                None,
+            )
+            if stored is None:
+                raise HTTPException(status_code=404, detail="No heat-map for this image.")
+            size = Image.open(io.BytesIO(png)).size
+            return Response(display.heatmap_png(image_store().get(stored["blob_uri"]), size), media_type="image/png",
+                            headers=PRIVATE)  # fmt: skip
+
+    @app.get("/media/images/{image_id}.png")
+    def media_image(image_id: str) -> Response:
+        return _media(image_id, heat=False)
+
+    @app.get("/media/heatmaps/{image_id}.png")
+    def media_heatmap(image_id: str) -> Response:
+        return _media(image_id, heat=True)
+
     protected(Screen.HISTORY, "Case history")(placeholder(5, "Case history and search"))
     protected(Screen.MODEL_CARD, "Model card")(placeholder(5, "The model card"))
     models_page.register_page(protected, _session)
@@ -312,6 +364,13 @@ def build() -> None:
             ],
             rows=rows,
         ).classes("w-full")
+
+
+def _uuid_or_404(value: str) -> uuid.UUID:
+    try:
+        return uuid.UUID(value)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail="No such image.") from exc
 
 
 def storage_secret(settings: Settings) -> str:

@@ -178,7 +178,7 @@ class FakeInference:
         ]
         return httpx.Response(200, json={
             "probability_malignant": p, "probability_uncalibrated": round(p * 0.98, 4), "risk_tier": self.tier(p),
-            "thresholds": self.thresholds, "model_version": self.version, "n_views": len(names),
+            "thresholds": self.thresholds, "model_version": self.version, "n_views": len(names), "n_features_used": 96,
             "model_contributions": {"EfficientNetB3": 0.0406, "DenseNet121": 0.0451, "ResNet50": 0.0210},
             "latency_s": 4.6, "views": views})  # fmt: skip
 
@@ -196,3 +196,45 @@ def fake_inference() -> Iterator[FakeInference]:
     )
     yield fake
     jobs.set_inference(None)
+
+
+# ---------------------------------------------------------------- Sprint 4: analysed cases for the worklist and viewer
+@pytest.fixture
+def analysed(db: Engine, fake_inference: FakeInference, store: storage.ImageStore) -> Callable[..., str]:
+    """analysed(code, right=p or None, left=p or None) -> case_id of a completed case, analysed by the fake service."""
+    from datetime import date
+
+    from mii import jobs
+    from mii.db.session import session_scope
+    from mii.domain.access import Role
+    from mii.domain.images import Laterality, View
+    from mii.services import analysis, models_registry
+    from mii.services.auth import create_user, find_user
+    from mii.services.cases import add_image, register_case
+
+    with session_scope() as s:
+        tech = find_user(s, "tech@clinic.example") or create_user(
+            s, email="tech@clinic.example", full_name="T. Cruz", role=Role.TECHNOLOGIST,
+            password="a long technologist password")  # fmt: skip
+        tech_id = tech.user_id
+        if models_registry.active(s) is None:
+            client = jobs.inference()
+            models_registry.record_validation(s, client.model(), client.validate(), by=tech_id)
+
+    def make(code: str, right: float | None = None, left: float | None = None) -> str:
+        with session_scope() as s:
+            case = register_case(s, patient_code=code, birth_year=1970, exam_date=date(2026, 11, 20),
+                                 facility="Site", density=None, by=tech_id)  # fmt: skip
+            for lat, p in ((Laterality.RIGHT, right), (Laterality.LEFT, left)):
+                if p is None:
+                    continue
+                fake_inference.probability[lat.value] = p
+                for view in View:
+                    add_image(s, store, case, _png(), lat, view, by=tech_id)
+            analysis.submit(s, case, by=tech_id)
+            case_id = str(case.case_id)
+        with session_scope() as s:
+            analysis.run(s, case_id, jobs.inference(), store)
+        return case_id
+
+    return make

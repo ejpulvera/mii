@@ -95,6 +95,7 @@ def run(session: Session, case_id: str, client: InferenceClient, store: ImageSto
             case_id=case.case_id, laterality=laterality, model_version_id=mv.model_version_id,
             n_views=int(res.get("n_views", len(images))), probability_raw=float(res["probability_uncalibrated"]),
             probability_cal=p_cal, tier=tier.value, heatmaps_json=heatmaps, latency_s=res.get("latency_s"),
+            n_features=res.get("n_features_used"),
             contributions_json={"raw": raw, "share": contribution_shares(raw)},
         ))  # fmt: skip
         tiers.append(tier)
