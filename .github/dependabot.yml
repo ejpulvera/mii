@@ -1,5 +1,11 @@
 version: 2
 updates:
-  - { package-ecosystem: pip, directory: "/", schedule: { interval: weekly } }
+    - package-ecosystem: pip
+    directory: "/"
+    schedule: { interval: weekly }
+    ignore:
+      - dependency-name: "tensorflow-cpu"
+      - dependency-name: "keras"
+      - dependency-name: "torch"
   - { package-ecosystem: github-actions, directory: "/", schedule: { interval: weekly } }
   - { package-ecosystem: docker, directory: "/docker", schedule: { interval: weekly } }
