@@ -10,7 +10,7 @@ concurrency:
 jobs:
   quality:
     runs-on: ubuntu-latest
-    steps:ƒ
+    steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v3
       - run: uv venv && uv pip install -e ".[dev]"
@@ -19,7 +19,7 @@ jobs:
 
   tests:
     runs-on: ubuntu-latest
-    needs: qualityƒ
+    needs: quality
     services:
       postgres:
         image: postgres:16
