@@ -33,7 +33,7 @@ def world(analysed: Callable[..., str]) -> dict[str, str]:
     with session_scope() as s:
         rad = find_user(s, "r@clinic.example")
         assert rad is not None
-        review.accept(s, get_case(s, case_id), by=rad.user_id)
+        review.accept(s, get_case(s, case_id), by=rad.user_id, birads="4B")
     return {"case": case_id}
 
 
@@ -59,6 +59,7 @@ async def test_history_shows_the_finalised_case(user: User, world: dict[str, str
     await user.open("/history")
     await user.should_see("PT-2026-0801")
     await user.should_see("Agreed")
+    await user.should_see("BI-RADS 4B")  # the reader's own category, kept for every accepted case too
     await user.should_see(marker="history-stats")
 
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 
+from a11y import assert_accessible
 from e2e_support import ACCOUNTS, PASSWORD, Live
 from playwright.sync_api import Page, expect
 
@@ -100,3 +101,34 @@ def test_radiologist_overrides_with_the_keyboard(page: Page) -> None:
     row = page.locator(".mii-tr").filter(has_text="PT-2026-0902")
     expect(row).to_contain_text("Intermediate")
     expect(row).to_contain_text("Override")
+
+
+def test_shortcuts_keep_working_after_a_filter_is_used(page: Page) -> None:
+    """J/K, ? and Enter work after a chip or a drop-down filter has been clicked; the numbers follow the filter."""
+    keyboard_sign_in(page, "radiologist")
+    page.get_by_label("Status").click()
+    page.get_by_role("option", name="Reviewed", exact=True).click()
+    expect(page.get_by_role("listbox")).to_be_hidden()
+    rows = page.locator(".mii-tr")
+    expect(rows.filter(has_text="PT-2026-0901")).to_be_visible()
+    expect(rows.filter(has_text="PT-2026-0902")).to_be_visible()
+    stats = page.locator(".mii-stat")
+    expect(stats.filter(has_text="High")).to_contain_text("reviewed")
+    total = sum(int(stats.nth(i).locator("b").inner_text()) for i in range(3))
+    assert total == rows.count() - 1  # the three tier numbers add up to the rows shown (less the header)
+    selected = page.locator(".mii-tr.sel")
+    first = selected.inner_text().split()[1]  # the case code
+    page.keyboard.press("j")
+    expect(selected).not_to_contain_text(first)  # the highlight moves; it isn't stuck on the first row
+    page.keyboard.press("k")
+    expect(selected).to_contain_text(first)
+    page.get_by_role("button", name=re.compile("^All")).click()  # a clicked chip keeps focus in Chrome
+    page.keyboard.press("j")
+    expect(selected).not_to_contain_text(first)
+    page.keyboard.press("?")
+    expect(page.get_by_role("dialog")).to_contain_text("Keyboard shortcuts")
+    assert_accessible(page, "Shortcuts help")
+    page.keyboard.press("Escape")
+    expect(page.get_by_role("dialog")).to_be_hidden()
+    page.keyboard.press("Enter")
+    expect(page).to_have_url(re.compile("/read/"))

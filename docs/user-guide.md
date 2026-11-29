@@ -68,8 +68,11 @@ The worklist shows analysed cases awaiting a read, worst first:
 
 Low cases are never hidden. They are routine, and they must still be read.
 
-- The stat cards count cases awaiting a read in each tier.
 - Filter by tier, status (awaiting read, reviewed, all), date, or search by case or patient code.
+- The stat cards count the cases in each tier that match the status, date and search filters, so they always
+  add up to the list. **All N** on the first chip is the same total. The numbers refresh every 10 seconds.
+- The highlighted row is the one Enter opens. J and K move the highlight, scrolling to the next page when
+  needed.
 - The **▲ N High unread** badge in the header counts High cases nobody has read yet. A notice appears when a
   new one arrives, within about 10 seconds.
 
@@ -78,6 +81,9 @@ Low cases are never hidden. They are routine, and they must still be read.
 | J / K | next / previous case |
 | Enter | open the selected case |
 | ? | list all shortcuts |
+
+The shortcuts work after you click a chip, a stat card or a filter list. They pause while you type in the
+search box or a form, and while a dialog or a drop-down list is open.
 
 ## Radiologist: reading a case
 
@@ -90,8 +96,9 @@ influenced the score. It is not a lesion outline and not proof of a finding.
 | + / − | zoom in or out (1 to 4×) |
 | 1–4 | switch views (or click a thumbnail) |
 | R | reveal the result now (read-then-reveal mode) |
-| A | accept the model's tier |
+| A | accept the model's tier (after choosing your BI-RADS category) |
 | O | override the tier |
+| ? | list all shortcuts |
 
 Next to the image, the panel shows:
 
@@ -104,10 +111,14 @@ Next to the image, the panel shows:
 **Read-then-reveal** is a personal setting. When it is on, the result stays hidden for 10 seconds (or until
 you press R), so you form your own impression first. This counters automation bias.
 
-**Accept** records that you agree with the tier. **Override** asks for:
+Every decision records your own BI-RADS category, so each case in History has the radiologist's
+classification next to the model's tier. Choose it in **Your BI-RADS category** first: **Accept tier** stays
+disabled until you do, and pressing A without one opens the list.
+
+**Accept** records that you agree with the tier, with your BI-RADS category. **Override** asks for:
 
 - your tier, which must differ from the model's;
-- a BI-RADS category;
+- a BI-RADS category (filled in with the one you already chose);
 - a reason of at least 10 characters.
 
 Lowering a High case to Low asks you to confirm. Both decisions go to the audit log. After a decision, the

@@ -1,4 +1,5 @@
-"""Radiologist review (FR-17): accept in one action; override needs tier, BI-RADS and reason (style guide rule 6)."""
+"""Radiologist review (FR-17). Accept needs the reader's BI-RADS category, so every finalised case carries one and
+reader and model can be compared on it; an override also needs a different tier and a reason (style guide rule 6)."""
 
 from __future__ import annotations
 
@@ -36,6 +37,10 @@ class OverrideCheck:
     @property
     def ok(self) -> bool:
         return not self.problems
+
+
+def check_accept(birads: str | None) -> tuple[str, ...]:
+    return () if birads in BIRADS else ("Choose a BI-RADS category.",)
 
 
 def check_override(

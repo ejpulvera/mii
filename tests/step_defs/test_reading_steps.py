@@ -144,16 +144,25 @@ def get_case_by_code(ctx: dict[str, Any], code: str) -> Any:
 def accepted(ctx: dict[str, Any], code: str) -> None:
     with session_scope() as s:
         case = get_case(s, ctx["ids"][code])
-        review.accept(s, case, by=ctx["rad"])
+        review.accept(s, case, by=ctx["rad"], birads="4B")
 
 
 @given("the radiologist accepts it")
 @when("the radiologist accepts it")
 @when("the radiologist accepts it again")
 def accept_it(ctx: dict[str, Any]) -> None:
+    _accept(ctx, "4B")
+
+
+@when(parsers.re(r'the radiologist accepts it with BI-RADS "(?P<birads>[^"]*)"'))
+def accept_with(ctx: dict[str, Any], birads: str) -> None:
+    _accept(ctx, birads)
+
+
+def _accept(ctx: dict[str, Any], birads: str) -> None:
     try:
         with session_scope() as s:
-            review.accept(s, get_case(s, ctx["ids"][ctx["case"]]), by=ctx["rad"])
+            review.accept(s, get_case(s, ctx["ids"][ctx["case"]]), by=ctx["rad"], birads=birads or None)
         ctx["error"] = None
     except review.ReviewError as exc:
         ctx["error"] = str(exc)
@@ -214,6 +223,13 @@ def stored(ctx: dict[str, Any], decision: str, tier: str) -> None:
         rv = review.get_review(s, uuid.UUID(ctx["ids"][ctx["case"]]))
         assert rv is not None and (rv.decision, rv.reader_tier, rv.reviewer_id) == (decision, tier, ctx["rad"])
         assert rv.created_at is not None and rv.model_tier == "High" and rv.model_version_id == "mii-cbis-3.0"
+
+
+@then(parsers.parse('the review records BI-RADS "{birads}"'))
+def stored_birads(ctx: dict[str, Any], birads: str) -> None:
+    with session_scope() as s:
+        rv = review.get_review(s, uuid.UUID(ctx["ids"][ctx["case"]]))
+        assert rv is not None and rv.birads == birads
 
 
 @then(parsers.parse('the case status is "{status}"'))

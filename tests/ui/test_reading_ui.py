@@ -14,6 +14,7 @@ from mii.db.session import session_scope
 from mii.domain.access import Role
 from mii.services import review
 from mii.services.auth import create_user, find_user
+from mii.services.cases import get_case
 
 PASSWORD = "correct horse battery"
 
@@ -50,6 +51,30 @@ async def test_worklist_orders_and_shows_low(user: User, cases: dict[str, str]) 
     assert len(codes) == 3 and codes[0] != codes[-1]
 
 
+def _stat(user: User, tier: str) -> str:
+    """The number on a W2 stat card."""
+    with user:
+        html = next(iter(user.find(marker=f"stat-{tier}").elements)).default_slot.children[0]
+    return html.content.split("<b>")[1].split("</b>")[0]
+
+
+async def test_stat_numbers_follow_the_filters(user: User, cases: dict[str, str]) -> None:
+    await sign_in(user, "r@clinic.example", "Triage worklist")
+    assert [_stat(user, t) for t in ("High", "Intermediate", "Low")] == ["1", "1", "1"]
+    user.find(marker="search").type("0402")
+    await user.should_not_see("PT-2026-0401", retries=20)
+    assert [_stat(user, t) for t in ("High", "Intermediate", "Low")] == ["0", "0", "1"]
+    user.find(marker="search").clear()
+    await user.should_see("PT-2026-0401", retries=20)
+    with session_scope() as s:
+        rad = find_user(s, "r@clinic.example")
+        assert rad is not None
+        review.accept(s, get_case(s, uuid.UUID(cases["high"])), by=rad.user_id, birads="4B")
+    next(iter(user.find(marker="filter-status").elements)).set_value("Reviewed")
+    await user.should_see("reviewed")
+    assert [_stat(user, t) for t in ("High", "Intermediate", "Low")] == ["1", "0", "0"]
+
+
 async def test_open_result_and_accept(user: User, cases: dict[str, str]) -> None:
     await sign_in(user, "r@clinic.example", "Triage worklist")
     await user.open(f"/read/{cases['high']}")
@@ -60,11 +85,15 @@ async def test_open_result_and_accept(user: User, cases: dict[str, str]) -> None
     await user.should_see("Model mii-cbis-3.0 · 96 features · 4.6 s")
     await user.should_see("It is not an outline of a lesion.")
     await user.should_see(marker="share-DenseNet121")
+    accept_btn = next(iter(user.find(marker="accept").elements))
+    assert "disable" in accept_btn.props  # the reader's own BI-RADS comes first
+    next(iter(user.find(marker="birads").elements)).set_value("4B")
+    assert "disable" not in accept_btn.props
     user.find(marker="accept").click()
     await user.should_see("Intermediate priority")  # J-order: the next awaiting case opens (PT-2026-0403)
     with session_scope() as s:
         rv = review.get_review(s, uuid.UUID(cases["high"]))
-    assert rv is not None and rv.decision == "accept"
+    assert rv is not None and (rv.decision, rv.birads) == ("accept", "4B")
 
 
 async def test_override_needs_all_fields(user: User, cases: dict[str, str]) -> None:

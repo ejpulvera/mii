@@ -23,7 +23,7 @@ WINDOWS = {"Last 30 days": 30, "Last 7 days": 7, "Today": 0, "All dates": None}
 AGREEMENT = {"all": "Agreed and overrides", "agreed": "Agreed only", "override": "Overrides only"}
 
 
-COLS = "minmax(120px, 1fr) 120px 150px 150px 100px"
+COLS = "minmax(120px, 1fr) 120px 150px 160px 100px"
 HEADS = ["Case", "Finalised", "Model", "Reader", "Agreement"]
 ACTION_TEXT = {
     "upload": "Uploaded",
@@ -33,6 +33,10 @@ ACTION_TEXT = {
     "export": "Report generated",
     "create": "Recorded",
 }
+
+
+def _birads(code: str | None) -> str:
+    return f"BI-RADS {code}" if code else "BI-RADS not recorded"
 
 
 def register_page(
@@ -107,7 +111,10 @@ def register_page(
                                     ui.label(r.patient_code).classes("text-xs mii-muted")
                                 ui.html(
                                     f'<div class="mii-muted">{r.finalised:%d %b %H:%M}</div>'
-                                    f"<div>{tier_badge_html(r.model_tier)}</div><div>{tier_badge_html(r.reader_tier)}</div>"
+                                    f"<div>{tier_badge_html(r.model_tier)}</div>"
+                                    f'<div style="display:flex;flex-direction:column;align-items:flex-start;gap:3px">'
+                                    f"{tier_badge_html(r.reader_tier)}"
+                                    f'<span class="text-xs mii-muted">{_birads(r.birads)}</span></div>'
                                     f"<div>{agreement}</div>"
                                 ).style("display:contents")
                 with ui.column().classes("gap-6 w-full"):

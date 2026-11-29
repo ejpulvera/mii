@@ -61,7 +61,12 @@ def test_radiologist_reads_accepts_and_signs_the_report(page: Page) -> None:
     assert_accessible(page, "W6 override dialog")
     page.keyboard.press("Escape")
     expect(page.get_by_role("dialog")).to_be_hidden()
-    page.keyboard.press("a")
+    page.keyboard.press("a")  # refused: every accepted case carries the reader's own BI-RADS category
+    expect(page.get_by_text("Choose your BI-RADS category first").first).to_be_visible()
+    page.get_by_role("option", name="4B · moderate suspicion").click()
+    expect(page.get_by_role("listbox")).to_be_hidden()
+    assert_accessible(page, "W5 BI-RADS chosen")
+    page.keyboard.press("a")  # the shortcut still works right after choosing from the list
     expect(page).to_have_url(re.compile("/worklist$"))  # accepted; no other case is waiting
     page.goto(f"/read/{CASE['id']}")
     expect(page.get_by_role("button", name="Generate report (PDF)")).to_be_visible()

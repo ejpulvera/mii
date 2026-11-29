@@ -9,7 +9,7 @@ from sqlmodel import Session, select
 from mii.db.models import ExamCase, Review, utcnow
 from mii.domain.audit import Action
 from mii.domain.cases import Status
-from mii.domain.review import BIRADS, Decision, check_override
+from mii.domain.review import Decision, check_accept, check_override
 from mii.domain.triage import Tier
 from mii.services import audit
 from mii.services.analysis import results
@@ -42,11 +42,11 @@ def _save(session: Session, case: ExamCase, review: Review, by: uuid.UUID, detai
     return review
 
 
-def accept(session: Session, case: ExamCase, *, by: uuid.UUID, birads: str | None = None) -> Review:
-    """One action (A). The BI-RADS category is optional on accept."""
+def accept(session: Session, case: ExamCase, *, by: uuid.UUID, birads: str | None) -> Review:
+    """Keeps the model's tier and records the reader's BI-RADS category (required, so every review has one)."""
     version = _ready(session, case)
-    if birads is not None and birads not in BIRADS:
-        raise ReviewError("Choose a BI-RADS category from the list.")
+    if problems := check_accept(birads):
+        raise ReviewError(" ".join(problems))
     tier = Tier(case.priority_tier or "")
     review = Review(
         case_id=case.case_id,
@@ -57,7 +57,7 @@ def accept(session: Session, case: ExamCase, *, by: uuid.UUID, birads: str | Non
         birads=birads,
         model_version_id=version,
     )
-    return _save(session, case, review, by, f"accepted {tier.value}")
+    return _save(session, case, review, by, f"accepted {tier.value} · BI-RADS {birads}")
 
 
 def override(

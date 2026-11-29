@@ -167,7 +167,7 @@ def accepted_case(ctx: dict[str, Any], code: str, p: str, email: str) -> None:
     ctx["code"] = code
     ctx["case_id"] = ctx["make"](code, right=float(p))
     with session_scope() as s:
-        review.accept(s, get_case(s, ctx["case_id"]), by=uid(email))
+        review.accept(s, get_case(s, ctx["case_id"]), by=uid(email), birads="4B")
 
 
 @given(parsers.re(r"an analysed case (?P<code>\S+) with right (?P<p>[\d.]+) not yet reviewed"))
