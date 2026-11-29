@@ -12,7 +12,10 @@ class Settings(BaseSettings):
         default="postgresql://mii:mii@localhost:5432/mii",
         validation_alias=AliasChoices("MII_DATABASE_URL", "DATABASE_URL"),
     )
-    storage_connection: str = "UseDevelopmentStorage=true"  # Azurite locally, managed identity in production
+    # Azure Blob connection string; "UseDevelopmentStorage=true" = Azurite (docker compose);
+    # "file://<folder>" = plain local folder (tests, or development without Azurite).
+    storage_connection: str = "UseDevelopmentStorage=true"
+    image_container: str = "images"
     inference_url: str = "http://localhost:8001"
     inference_secret: str = ""
     fernet_key: str = ""

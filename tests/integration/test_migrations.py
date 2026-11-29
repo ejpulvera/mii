@@ -24,7 +24,7 @@ def test_upgrade_and_downgrade(db: Engine, monkeypatch: pytest.MonkeyPatch) -> N
     cfg = _alembic(db, monkeypatch)
     command.upgrade(cfg, "head")
     tables = set(inspect(db).get_table_names())
-    assert {"app_user", "audit_log", "alembic_version"} <= tables
+    assert {"app_user", "audit_log", "patient", "exam_case", "case_image", "alembic_version"} <= tables
     with db.begin() as conn:
         conn.execute(
             text(
@@ -35,7 +35,7 @@ def test_upgrade_and_downgrade(db: Engine, monkeypatch: pytest.MonkeyPatch) -> N
     with pytest.raises(DBAPIError, match="append-only"), db.begin() as conn:
         conn.execute(text("UPDATE audit_log SET detail = 'x'"))
     command.downgrade(cfg, "base")
-    assert {"app_user", "audit_log"}.isdisjoint(inspect(db).get_table_names())
+    assert {"app_user", "audit_log", "patient", "exam_case", "case_image"}.isdisjoint(inspect(db).get_table_names())
 
 
 def test_truncate_is_rejected_on_postgres(db: Engine) -> None:

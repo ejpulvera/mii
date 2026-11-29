@@ -49,6 +49,18 @@ Open http://localhost:8080 and sign in. Roles: `technologist`, `radiologist`, `a
 After 5 wrong passwords an account locks; unlock it with `python -m mii.cli unlock-user --email ...`.
 The audit log is append-only: the database itself rejects UPDATE, DELETE and TRUNCATE on `audit_log`.
 
+## Sprint 2: case registration and upload
+
+Technologists open **New case**, register a pseudonymised case (code `PT-YYYY-NNNN`, birth year, exam date,
+clinic, optional density) and upload the CC and MLO view of each breast. Each file is checked by its bytes
+(DICOM, PNG or JPEG, up to 50 MB), opened fully, and must be at least 896 px on the short side. DICOM files are
+stored without patient identifiers or private tags. Every file is encrypted with `MII_FERNET_KEY` before it is
+stored. A case becomes **Ready for analysis** once every uploaded image passes.
+
+Images go to Azurite locally, so start it with the database: `docker compose up -d db azurite`.
+Without Docker, set `MII_STORAGE_CONNECTION=file:///absolute/path/outside/the/repo` in `.env`.
+Without `MII_FERNET_KEY`, a local key is created once in `~/.config/mii/dev-fernet.key`. Production must set it.
+
 ## Develop in Codespaces
 
 Open the repository in a codespace (`.devcontainer/` installs Python 3.12, uv, Playwright and starts PostgreSQL + Azurite).

@@ -1,11 +1,14 @@
-"""SQLModel tables (SRS ERD). Sprint 1: user and audit_log. Change a table only with a new Alembic migration."""
+"""SQLModel tables (SRS ERD). Change a table only together with a new Alembic migration.
+
+Sprint 1: user, audit_log. Sprint 2: patient, case, image.
+"""
 
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
-from sqlalchemy import BigInteger, Column, DateTime, Integer
+from sqlalchemy import BigInteger, Column, DateTime, Integer, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
@@ -43,3 +46,54 @@ class AuditLog(SQLModel, table=True):
     entity_id: str = Field(default="", max_length=64)
     detail: str = Field(default="", max_length=500)  # never patient identifiers or passwords
     at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False, index=True))
+
+
+class Patient(SQLModel, table=True):
+    """Pseudonymised only (NFR-04): a code and a birth year, never a name, ID number or date of birth."""
+
+    __tablename__ = "patient"
+
+    patient_id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    pseudonym_code: str = Field(max_length=16, unique=True, index=True)  # PT-YYYY-NNNN
+    birth_year: int
+    created_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
+
+
+class ExamCase(SQLModel, table=True):
+    """One screening exam. Stored as exam_case because CASE is a reserved word in SQL."""
+
+    __tablename__ = "exam_case"
+
+    case_id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    case_code: str = Field(max_length=16, unique=True, index=True)  # C-XXXXXX, shown on screens
+    patient_id: uuid.UUID = Field(foreign_key="patient.patient_id", index=True)
+    created_by: uuid.UUID = Field(foreign_key="app_user.user_id")
+    exam_date: date
+    facility: str = Field(max_length=120)
+    density: str | None = Field(default=None, max_length=8)  # BI-RADS A-D, or None if unknown
+    status: str = Field(default="draft", max_length=16, index=True)  # mii.domain.cases.Status
+    priority_tier: str | None = Field(default=None, max_length=16)  # set by analysis (Sprint 3)
+    created_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
+    updated_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
+
+
+class CaseImage(SQLModel, table=True):
+    """One uploaded view. The file itself is encrypted in Blob storage; the original file name is not kept."""
+
+    __tablename__ = "case_image"
+    __table_args__ = (UniqueConstraint("case_id", "laterality", "view", name="uq_case_image_slot"),)
+
+    image_id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    case_id: uuid.UUID = Field(foreign_key="exam_case.case_id", index=True)
+    laterality: str = Field(max_length=1)  # R | L
+    view: str = Field(max_length=3)  # CC | MLO
+    file_kind: str = Field(max_length=8)  # dicom | png | jpeg
+    blob_uri: str = Field(max_length=300)
+    sha256: str = Field(max_length=64)  # of the stored (de-identified, unencrypted) file
+    size_bytes: int
+    width: int
+    height: int
+    check_passed: bool
+    check_message: str = Field(default="", max_length=500)
+    uploaded_by: uuid.UUID = Field(foreign_key="app_user.user_id")
+    uploaded_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))

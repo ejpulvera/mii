@@ -36,3 +36,4 @@ kaggle.json
 mii-bundles/
 .DS_Store
 .nicegui/
+.mii-storage/

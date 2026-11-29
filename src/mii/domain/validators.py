@@ -35,3 +35,32 @@ def validate_upload(size_bytes: int, content_type: str) -> None:
         raise ValidationError("Upload failed: file is larger than 50 MB.")
     if size_bytes <= 0:
         raise ValidationError("Upload failed: the file is empty.")
+
+
+MIN_BIRTH_YEAR = 1900
+SCREENING_MIN_AGE = 18
+
+
+def validate_birth_year(year: int, exam_year: int) -> int:
+    """NFR-04: birth year only, never a full date of birth."""
+    if not MIN_BIRTH_YEAR <= year <= exam_year - SCREENING_MIN_AGE:
+        raise ValidationError(f"Enter a birth year between {MIN_BIRTH_YEAR} and {exam_year - SCREENING_MIN_AGE}.")
+    return year
+
+
+def validate_facility(name: str) -> str:
+    name = " ".join(name.split())
+    if not name:
+        raise ValidationError("Enter the referring clinic or screening site.")
+    if len(name) > 120:
+        raise ValidationError("Use at most 120 characters for the clinic name.")
+    if PHILHEALTH_LIKE.search(name):
+        raise ValidationError("This looks like a PhilHealth number. Enter the clinic name only.")
+    return name
+
+
+def age_group(birth_year: int, exam_year: int) -> str:
+    """Ten-year band shown on screens instead of the birth year (W3 shows 'Age group')."""
+    age = exam_year - birth_year
+    low = (age // 10) * 10
+    return f"{low}–{low + 9}"

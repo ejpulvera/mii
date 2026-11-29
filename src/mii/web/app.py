@@ -13,7 +13,7 @@ from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from nicegui import app, ui
 
@@ -25,7 +25,7 @@ from mii.domain.triage import Thresholds, Tier, assign_tier, worklist_key
 from mii.services import audit
 from mii.services.auth import authenticate, get_user
 from mii.settings import Settings
-from mii.web import guard
+from mii.web import guard, intake
 from mii.web.theme import CSS, T
 
 TH = Thresholds(0.165, 0.504)  # mii-cbis-3.0; read from GET /v1/model in production
@@ -159,21 +159,26 @@ def _check_idle() -> None:
         ui.navigate.to("/logout?reason=idle")
 
 
+def _guard(screen: Screen) -> Response | None:
+    """None if the signed-in user may open the screen now; otherwise the response to send instead."""
+    if _current_role() is None:
+        return RedirectResponse("/login")
+    decision = guard.decide(_session(), screen, at=guard.now())
+    if decision.kind == "login":
+        return RedirectResponse("/logout?reason=idle" if decision.reason == "idle" else "/login")
+    if decision.kind == "forbidden":
+        return _forbidden(screen)
+    _touch()
+    return None
+
+
 def protected(screen: Screen, title: str) -> Callable[[Callable[[], None]], Callable[[], Any]]:
     """Decorator for every screen except sign-in: checks sign-in, idle time and role before rendering."""
 
     def wrap(render: Callable[[], None]) -> Callable[[], Any]:
         def page() -> Any:
-            if _current_role() is None:
-                return RedirectResponse("/login")
-            decision = guard.decide(_session(), screen, at=guard.now())
-            if decision.kind == "login":
-                if decision.reason == "idle":
-                    return RedirectResponse("/logout?reason=idle")
-                return RedirectResponse("/login")
-            if decision.kind == "forbidden":
-                return _forbidden(screen)
-            _touch()
+            if (refused := _guard(screen)) is not None:
+                return refused
             _shell(title)
             render()
             return None
@@ -285,7 +290,7 @@ def build() -> None:
 
         return render
 
-    protected(Screen.REGISTER_CASE, "Register case and upload")(placeholder(2, "Case registration and upload"))
+    intake.register_pages(protected, _guard, _shell, _session)
     protected(Screen.CASE_RESULT, "Case result")(placeholder(4, "The result viewer"))
     protected(Screen.HISTORY, "Case history")(placeholder(5, "Case history and search"))
     protected(Screen.MODEL_CARD, "Model card")(placeholder(5, "The model card"))
