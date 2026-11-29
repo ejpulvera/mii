@@ -54,6 +54,8 @@ def test_technologist_registers_and_analyses_with_the_keyboard(page: Page, live:
     page.keyboard.type("Cebu screening site 2")
     tab_to(page, "Save draft")
     page.keyboard.press("Enter")
+    # the new-case form already shows a disabled Run analysis, so wait for the images page itself
+    expect(page).to_have_url(re.compile(r"/cases/[^/]+/images$"))
     expect(page.get_by_role("button", name="Run analysis")).to_be_visible()
     for slot in ("R-CC", "L-CC", "R-MLO", "L-MLO"):
         page.locator("body").focus()

@@ -32,6 +32,7 @@ def test_technologist_registers_a_case_and_runs_the_analysis(page: Page, live: L
     page.get_by_label("Birth year").fill("1971")
     page.get_by_label("Referring clinic or screening site").fill("Cebu screening site 2")
     page.get_by_role("button", name="Save draft").click()
+    expect(page).to_have_url(re.compile(r"/cases/[^/]+/images$"))  # the form has look-alike tiles and buttons
     expect(page.locator(".mii-drop input[type=file]")).to_have_count(4)
     for name in ["R-CC.png", "L-CC.png", "R-MLO.png", "L-MLO.png"]:
         slot = name[:-4]
