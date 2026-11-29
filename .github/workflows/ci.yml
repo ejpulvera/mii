@@ -40,7 +40,7 @@ jobs:
       - run: uv run pytest --cov=mii --cov-report=xml --cov-report=term --junitxml=reports/junit.xml
       # exit criterion (SRS 13.6): the domain rules are at least 95% covered
       - run: uv run coverage report --include="src/mii/domain/*" --fail-under=95
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-reports
@@ -68,7 +68,7 @@ jobs:
       - run: uv venv && uv pip install -e ".[web,dev]"
       - run: uv run playwright install --with-deps chromium
       - run: uv run pytest tests/e2e --junitxml=reports/e2e-junit.xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: e2e-reports, path: reports/ }
 
