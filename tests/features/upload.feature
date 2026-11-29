@@ -46,3 +46,14 @@ Feature: Mammogram upload and quality check (FR-05, FR-06; TC-05, TC-06)
   Scenario: DICOM files are stored without patient identifiers
     When they upload a DICOM image of 896 x 1152 px as "R-CC"
     Then the stored DICOM has no patient name, ID, birth date, institution or private tags
+
+  Scenario Outline: The same file in two slots is caught
+    When they upload a PNG image of 896 x 1152 px as "R-CC"
+    And they upload the same file as "<second>"
+    Then the "<second>" image failed the check with "same as the R-CC image"
+    And the case status is "draft"
+
+    Examples:
+      | second |
+      | R-MLO  |
+      | L-CC   |

@@ -77,6 +77,7 @@ def a_case(ctx: dict[str, Any]) -> None:
 
 
 def _upload(ctx: dict[str, Any], store: ImageStore, data: bytes, slot: str) -> None:
+    ctx["last_file"] = data
     lat, view = _slot(slot)
     try:
         with session_scope() as s:
@@ -110,7 +111,9 @@ def upload(
     problem: str,
     slot: str,
 ) -> None:
-    if problem == "a PDF":
+    if problem == "the same file":
+        data = ctx["last_file"]
+    elif problem == "a PDF":
         data = b"%PDF-1.7\n" + b"x" * 1000
     elif problem == "a PNG of 50 MB plus 1 byte":
         png = make_image()
