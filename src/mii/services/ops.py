@@ -45,7 +45,7 @@ def verify(engine: Engine) -> list[Check]:
             current = conn.execute(text("SELECT version_num FROM alembic_version")).scalar()
             head = head_revision()
             checks.append(Check("migration", current == head, f"at {current}, latest is {head}"))
-        counts = {t: conn.execute(text(f"SELECT COUNT(*) FROM {t}")).scalar() for t in TABLES}  # noqa: S608  # nosec B608  fixed names
+        counts = {t: conn.execute(text(f"SELECT COUNT(*) FROM {t}")).scalar() for t in TABLES}  # noqa: S608  # nosec B608
         checks.append(Check("row counts", True, ", ".join(f"{t} {n}" for t, n in counts.items())))
         orphans = conn.execute(text(
             "SELECT COUNT(*) FROM breast_result r LEFT JOIN exam_case c ON c.case_id = r.case_id "

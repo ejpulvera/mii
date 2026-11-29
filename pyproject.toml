@@ -22,7 +22,7 @@ web = [
   "azure-storage-blob>=12.20",
   "azure-identity>=1.17",
   "reportlab>=4.2",
-  "sentry-sdk[fastapi]>=2.10",
+  "sentry-sdk[fastapi]>=2.10,<3",  # 3.x renamed the privacy options; tests/unit/test_security_rules.py checks init
   "structlog>=24.1",
   # image intake (Sprint 2): open PNG/JPEG, read and de-identify DICOM
   "pillow>=10.4",
@@ -47,7 +47,7 @@ inference = [
   "scikit-learn>=1.5",
   "scipy>=1.13",
   "azure-storage-blob>=12.20",
-  "sentry-sdk[fastapi]>=2.10",
+  "sentry-sdk[fastapi]>=2.10,<3",  # 3.x renamed the privacy options; tests/unit/test_security_rules.py checks init
 ]
 inference-v2 = [
   # only to serve the older Keras .h5 bundles (mii-cbis-1.0)
@@ -94,6 +94,7 @@ select = ["E", "F", "I", "B", "UP", "S"]
 ignore = ["S101"]
 
 [tool.ruff.lint.per-file-ignores]
+"src/mii/web/theme.py" = ["E501"]  # one long CSS string
 "tests/**" = ["S105", "S106", "S603"]  # made-up test passwords; e2e tests start the app as a subprocess
 
 [tool.mypy]

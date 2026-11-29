@@ -28,6 +28,7 @@ from mii.db.session import session_scope
 from mii.domain.access import HOME, Role, Screen, allowed
 from mii.domain.audit import Action
 from mii.domain.session_policy import IDLE_MINUTES
+from mii.domain.triage import Tier
 from mii.services import analysis, audit, display, worklist
 from mii.services.auth import authenticate, get_user, session_role
 from mii.services.storage import image_store
@@ -37,6 +38,7 @@ from mii.web import (
     guard,
     history_page,
     intake,
+    layout,
     model_card_page,
     models_page,
     reading,
@@ -44,25 +46,12 @@ from mii.web import (
     security,
     worklist_page,
 )
+from mii.web.components import logo_svg, tier_badge_html
 from mii.web.theme import CSS, T
 
 STATIC = Path(__file__).parent / "static"  # self-hosted font, so no page loads anything from another site
 PRIVATE = {"Cache-Control": "no-store"}  # mammograms are never cached by the browser or a proxy
 DISCLAIMER = "For clinical decision support only. Not a diagnosis. Uses pseudonymised patient codes."
-ROLE_LABEL = {
-    Role.TECHNOLOGIST: "Radiologic technologist",
-    Role.RADIOLOGIST: "Radiologist",
-    Role.ADMINISTRATOR: "Administrator",
-    Role.MODEL_DEVELOPER: "Model developer",
-}
-NAV = [
-    (Screen.WORKLIST, "Worklist"),
-    (Screen.REGISTER_CASE, "New case"),
-    (Screen.HISTORY, "History"),
-    (Screen.MODEL_CARD, "Model card"),
-    (Screen.MODEL_ADMIN, "Model versions"),
-    (Screen.ADMIN, "Administration"),
-]
 # Names Quasar leaves out (WCAG 4.1.2): the top loading bar, and each upload slot's "Pick files" button, which
 # is otherwise named the same in all four slots, so it takes the slot's title ("Add R-CC").
 A11Y_JS = """
@@ -159,7 +148,8 @@ def _style() -> None:
     ui.add_body_html(f"<script>{A11Y_JS}</script>")
 
 
-def _shell(title: str) -> None:
+def _shell(title: str, sub: str = "", active: Screen | None = None) -> layout.Head:
+    """The wireframes' frame around every signed-in screen: sidebar, title, subtitle, main action."""
     _style()
     ui.add_body_html(f"<script>{ACTIVITY_JS}</script>")
     ui.on("mii_activity", lambda _: _touch())
@@ -169,30 +159,21 @@ def _shell(title: str) -> None:
         user = get_user(db, s["user_id"])
         name = user.full_name if user else ""
     role = Role(s["role"])
-    with (
-        ui.header()
-        .classes("items-center justify-between px-6 py-3")
-        .style(f"background:{T['surface']};color:{T['ink']}")
-    ):
-        with ui.row().classes("items-center gap-6"):
-            ui.label("MII").classes("text-2xl font-bold").style(f"color:{T['pine']}")
-            for screen, label in NAV:
-                if allowed(role, screen):
-                    ui.link(label, guard.PATHS[screen]).classes("font-bold").style(f"color:{T['ink']}")
-        with ui.row().classes("items-center gap-4"):
-            if allowed(role, Screen.CASE_RESULT):
-                _high_badge()
-            ui.label(f"{name} · {ROLE_LABEL[role]}").style(f"color:{T['ink2']}")
-            ui.button("Sign out", on_click=lambda: ui.navigate.to("/logout")).props("outline")
-    ui.label(title).classes("text-3xl font-bold mt-4")
-    ui.label("Decision support only. The radiologist makes the final call.").style(f"color:{T['ink2']}")
+    return layout.frame(
+        title=title,
+        sub=sub,
+        role=role,
+        name=name,
+        paths=guard.PATHS,
+        active=active,
+        badge=_high_badge if allowed(role, Screen.CASE_RESULT) else None,
+    )
 
 
 def _high_badge() -> None:
-    """FR-14: unread High cases, refreshed every 5 s; a toast when a new one arrives (within 10 s of completion)."""
+    """FR-14: unread High cases next to Worklist, refreshed every 5 s; a notice when a new one arrives."""
     state = {"n": -1}
-    with ui.link(target="/worklist").classes("no-underline"):
-        badge = ui.label("").classes("px-3 py-1 rounded-full font-bold text-sm").mark("high-badge")
+    badge = ui.label("").classes("mii-navbadge").mark("high-badge")
 
     def update() -> None:
         try:
@@ -203,8 +184,9 @@ def _high_badge() -> None:
         if state["n"] >= 0 and n > state["n"]:
             ui.notify(f"New High-priority case on the worklist ({n} unread).", type="warning", position="top-right")
         state["n"] = n
-        badge.text = f"▲ {n} High unread" if n else "No High unread"
-        badge.style(f"background:{T['high_s'] if n else T['canvas']};color:{T['high'] if n else T['ink3']}")
+        badge.text = str(n)
+        badge.props(f'aria-label="{n} High unread"' if n else 'aria-label="No High unread"')
+        badge.set_visibility(n > 0)
 
     update()
     ui.timer(5, update)
@@ -229,14 +211,14 @@ def _guard(screen: Screen) -> Response | None:
     return None
 
 
-def protected(screen: Screen, title: str) -> Callable[[Callable[[], None]], Callable[[], Any]]:
+def protected(screen: Screen, title: str, sub: str = "") -> Callable[[Callable[[], None]], Callable[[], Any]]:
     """Decorator for every screen except sign-in: checks sign-in, idle time and role before rendering."""
 
     def wrap(render: Callable[[], None]) -> Callable[[], Any]:
         def page() -> Any:
             if (refused := _guard(screen)) is not None:
                 return refused
-            _shell(title)
+            _shell(title, sub, active=screen)
             render()
             return None
 
@@ -278,29 +260,38 @@ def build() -> None:
         if _current_role() is not None:
             return RedirectResponse(guard.PATHS[HOME[Role(_session()["role"])]])
         _style()
-        with ui.row().classes("w-full justify-center items-start gap-16 p-12 flex-wrap"):
-            with ui.column().classes("max-w-md gap-4"):
-                ui.label("MII").classes("text-5xl font-bold").style(f"color:{T['pine']}")
-                ui.label("Read the riskiest mammograms first.").classes("text-4xl font-bold")
+        ui.query(".nicegui-content").classes("mii-login")
+        with ui.element("main").classes("mii-login-grid"):
+            with ui.column().classes("gap-0 mii-login-hero"):
+                ui.html(f'{logo_svg(64)}<span class="mii-login-word">MII</span>').classes("flex items-center gap-4")
+                ui.label("Read the riskiest mammograms first.").classes("mii-login-h1").props(
+                    'role="heading" aria-level="1"'
+                )
                 ui.label(
                     "Mammographic Implicit Insight sorts screening cases into High, Intermediate and Low priority "
                     "and shows why. Pronounced “M-two”."
-                ).style(f"color:{T['ink2']}")
-                ui.label(DISCLAIMER).classes("text-sm").style(f"color:{T['ink2']}")
-            with ui.card().classes("mii-card p-8 w-96 gap-4"):
-                ui.label("Sign in").classes("text-2xl font-bold")
-                ui.label("Use your clinic account.").style(f"color:{T['ink2']}")
+                ).classes("mii-login-lead")
+                ui.html(" ".join(tier_badge_html(t) for t in Tier)).classes("flex gap-4 mt-8")
+            with ui.element("section").classes("mii-card mii-login-card"):
+                ui.label("Sign in").classes("text-[28px] font-bold leading-tight").props(
+                    'role="heading" aria-level="2"'
+                )
+                ui.label("Use your clinic account.").classes("mii-muted mt-1 mb-4")
                 if idle:
                     ui.label(f"You were signed out after {IDLE_MINUTES} minutes without activity.").props(
                         'role="status"'
-                    ).style(f"color:{T['low']}")
-                email = ui.input("E-mail").props('autocomplete="username" outlined').classes("w-full")
+                    ).classes("mb-2").style(f"color:{T['low']}")
+                email = (
+                    ui.input("E-mail", placeholder="name@clinic.example")
+                    .props('autocomplete="username" outlined stack-label')
+                    .classes("w-full mii-above")
+                )
                 password = (
                     ui.input("Password", password=True, password_toggle_button=True)
-                    .props('autocomplete="current-password" outlined')
-                    .classes("w-full")
+                    .props('autocomplete="current-password" outlined stack-label')
+                    .classes("w-full mii-above mt-3")
                 )
-                error = ui.label("").props('role="alert"').style(f"color:{T['high']}")
+                error = ui.label("").props('role="alert"').classes("mt-2").style(f"color:{T['high']}")
 
                 def submit() -> None:
                     with session_scope() as db:
@@ -314,9 +305,14 @@ def build() -> None:
                     ui.navigate.to(f"/auth/complete?t={_sign_in_ticket(user_id, role)}")
 
                 password.on("keydown.enter", submit)
-                ui.button("Sign in", on_click=submit).classes("w-full")
-                ui.label("Forgot password? Ask your administrator.").classes("text-sm").style(f"color:{T['ink2']}")
-                ui.label(f"Locks after {IDLE_MINUTES} minutes idle.").classes("text-sm").style(f"color:{T['ink3']}")
+                ui.button("Sign in", on_click=submit).classes("w-full mt-3").style("min-height:52px;font-size:16px")
+                ui.label("Forgot password? Ask your administrator.").classes(
+                    "text-sm mii-muted text-center w-full mt-6"
+                )
+                ui.label(f"Locks after {IDLE_MINUTES} minutes idle.").classes(
+                    "text-sm mii-faint text-center w-full mt-1"
+                )
+            ui.label(DISCLAIMER).classes("mii-login-foot")
         return None
 
     @app.get("/auth/complete")
@@ -350,7 +346,8 @@ def build() -> None:
         role = _current_role()
         if role is None:
             raise HTTPException(status_code=401, detail="Sign in first.")
-        if not allowed(role, Screen.CASE_RESULT):
+        # technologists see the images they upload (W3 tiles); only radiologists see results and heat-maps
+        if not (allowed(role, Screen.CASE_RESULT) or (not heat and allowed(role, Screen.REGISTER_CASE))):
             _record_denied(Screen.CASE_RESULT)
             raise HTTPException(status_code=403, detail="Your role can't view mammograms.")
         with session_scope() as db:

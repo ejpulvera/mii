@@ -34,7 +34,7 @@ release 1.0.0 (Sprint 6, 30 Nov 2026).
 | TC-25 | FR-25, NFR-12 model card | `reports.feature`, `tests/ui/test_sprint5_ui.py` |
 | TC-26 | NFR-01 metrics reproduced from the bundle | research code package (notebook 26); not in this repository |
 | TC-27 | NFR-02 latency and load | `tests/load/locustfile.py`, `tests/ui/test_worklist_performance.py` |
-| TC-28 | NFR-05 axe, keyboard-only, contrast | `tests/e2e/test_journey.py`, `tests/e2e/test_keyboard.py`, `tests/unit/test_style_tokens.py` |
+| TC-28 | NFR-05 axe, keyboard-only, contrast, screen sizes | `tests/e2e/test_journey.py`, `tests/e2e/test_keyboard.py`, `tests/e2e/test_responsive.py`, `tests/unit/test_style_tokens.py` |
 | TC-29 | NFR-03 static analysis, dependencies, ASVS L1 | `security` job, `tests/integration/test_inference_api_schema.py`, `test_security_ui.py`, [Security](security.md) |
 | TC-30 | NFR-08 restore drill, retry, alert | `tests/integration/test_restore_check.py`, `analysis.feature`, `health.yml` |
 | TC-31 | NFR-07 decision-support statement | `tests/ui/test_decision_support_ui.py`, `reports.feature` |

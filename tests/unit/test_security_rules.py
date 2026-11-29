@@ -69,3 +69,19 @@ def test_image_urls_are_refused_unless_the_host_is_allowed(monkeypatch: pytest.M
                 "https://miiblobs.blob.core.windows.net.evil.example/a.png"):  # fmt: skip
         with pytest.raises(HTTPException):
             api.check_image_url(HttpUrl(bad))
+
+
+def test_sentry_starts_with_our_privacy_options() -> None:
+    """An upgrade that renames an option (sentry-sdk 3 did) must fail here, not when production starts."""
+    sentry_sdk = pytest.importorskip("sentry_sdk")
+    from mii.observability import init_sentry
+    from mii.settings import Settings
+
+    try:
+        assert init_sentry(Settings(sentry_dsn="https://public@o0.ingest.sentry.io/1", environment="ci"), "web")
+        options = sentry_sdk.get_client().options
+        assert options["send_default_pii"] is False
+        assert options["include_local_variables"] is False
+        assert options["before_send"] is scrub
+    finally:
+        sentry_sdk.init()  # no DSN: sends nothing

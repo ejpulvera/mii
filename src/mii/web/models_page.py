@@ -13,6 +13,8 @@ from mii.db.session import session_scope
 from mii.domain.access import Screen
 from mii.services import models_registry
 from mii.services.inference_client import InferenceUnavailable
+from mii.web import layout
+from mii.web.components import status_pill
 from mii.web.theme import T
 
 
@@ -36,9 +38,13 @@ def _validate_and_record(user_id: str) -> tuple[bool, str]:
 
 
 def register_page(
-    protected: Callable[[Screen, str], Callable[[Callable[[], None]], Any]], session: Callable[[], dict[str, Any]]
+    protected: Callable[..., Callable[[Callable[[], None]], Any]], session: Callable[[], dict[str, Any]]
 ) -> None:
-    @protected(Screen.MODEL_ADMIN, "Model versions")
+    @protected(
+        Screen.MODEL_ADMIN,
+        "Model versions",
+        "Validate the bundle the inference service runs, activate it, or roll back",
+    )
     def models() -> None:
         user_id = session()["user_id"]
 
@@ -55,8 +61,8 @@ def register_page(
                      (v.metrics_json or {}).get("golden_max_diff"))
                     for v in models_registry.all_versions(db)
                 ]  # fmt: skip
-            with ui.card().classes("mii-card p-6 w-full max-w-4xl gap-2"):
-                ui.label("Inference service").classes("text-xl font-bold")
+            with layout.card("p-8 w-full flex flex-col gap-3 mii-fade"):
+                ui.label("Inference service").classes("mii-h2")
                 if info is None:
                     ui.label(f"Not reachable: {service_error}").style(f"color:{T['high']}")
                 else:
@@ -78,7 +84,7 @@ def register_page(
                     ui.notify(message, type="positive" if ok else "negative", multi_line=True, timeout=0)
                     body.refresh()
 
-                with ui.row().classes("items-center gap-4"):
+                with ui.row().classes("items-center gap-4 mt-2"):
                     ui.button("Validate and activate this bundle", on_click=validate).props(
                         "disable" if info is None else ""
                     )
@@ -89,28 +95,35 @@ def register_page(
                     "notebook within 0.0001. Takes a few minutes."
                 ).classes("text-sm").style(f"color:{T['ink3']}")
 
-            with ui.card().classes("mii-card p-6 w-full max-w-4xl gap-2"):
-                ui.label("Validated versions").classes("text-xl font-bold")
-                if not versions:
-                    ui.label("None yet.").style(f"color:{T['ink3']}")
-                for vid, sha, t_low, t_high, when, is_active, diff in versions:
-                    with ui.row().classes("items-center gap-4"):
-                        ui.label(vid).classes("font-bold w-36")
-                        ui.label(f"{sha[:12]}…").classes("w-32")
-                        ui.label(f"{t_low:.3f} / {t_high:.3f}").classes("w-32")
-                        ui.label(f"golden max diff {diff}").classes("w-48 text-sm")
-                        ui.label(when.strftime("%Y-%m-%d %H:%M")).classes("text-sm w-36")
-                        if is_active:
-                            ui.label("Active").classes("font-bold").style(f"color:{T['pine']}")
-                        else:
+            cols = "150px 140px 130px 150px 150px minmax(150px, 1fr)"
+            with layout.card("p-8 w-full flex flex-col gap-2 mii-fade"):
+                ui.label("Validated versions").classes("mii-h2 mb-2")
+                with ui.element("div").classes("mii-table"):
+                    layout.table_head(
+                        cols, ["Version", "Bundle", "Thresholds", "Golden max diff", "Validated", ""], min_width=900
+                    )
+                    if not versions:
+                        ui.label("None yet.").classes("mii-faint px-4 py-4")
+                    for vid, sha, t_low, t_high, when, is_active, diff in versions:
+                        with layout.table_row(cols, min_width=900, classes="sel" if is_active else ""):
+                            ui.label(vid).classes("mii-cell-strong")
+                            ui.label(f"{sha[:12]}…").classes("text-sm mii-muted")
+                            ui.label(f"{t_low:.3f} / {t_high:.3f}")
+                            ui.label(str(diff)).classes("text-sm")
+                            ui.label(when.strftime("%d %b %Y %H:%M")).classes("text-sm mii-muted")
+                            if is_active:
+                                ui.html(status_pill("Active", "ok")).classes("justify-self-end")
+                            else:
 
-                            def make_active(v: str = vid) -> None:
-                                with session_scope() as db:
-                                    models_registry.activate(db, v, by=uuid.UUID(user_id))
-                                ui.notify(f"{v} is active again. Point the inference service to {v} to finish.")
-                                body.refresh()
+                                def make_active(v: str = vid) -> None:
+                                    with session_scope() as db:
+                                        models_registry.activate(db, v, by=uuid.UUID(user_id))
+                                    ui.notify(f"{v} is active again. Point the inference service to {v} to finish.")
+                                    body.refresh()
 
-                            ui.button("Activate (rollback)", on_click=make_active).props("flat")
+                                ui.button("Activate (rollback)", on_click=make_active).classes(
+                                    "mii-quiet mii-small justify-self-end"
+                                )
                 ui.label("Rollback: run `az containerapp update -n mii-inference -g mii-rg --set-env-vars "
                          "MII_MODEL_VERSION=<previous>`, then activate that version here.").classes(
                     "text-sm"

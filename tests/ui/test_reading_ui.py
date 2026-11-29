@@ -45,7 +45,7 @@ async def test_worklist_orders_and_shows_low(user: User, cases: dict[str, str]) 
     await user.should_see("Low-priority cases stay on the list and must be read.")
     await user.should_see(marker="high-badge")
     with user:
-        rows = [el for el in user.find(kind=ui.row).elements if any(m.startswith("row-") for m in el._markers)]
+        rows = [el for el in user.find(kind=ui.element).elements if any(m.startswith("row-") for m in el._markers)]
         codes = [next(m for m in el._markers if m.startswith("row-")) for el in rows]
     assert len(codes) == 3 and codes[0] != codes[-1]
 
@@ -55,7 +55,8 @@ async def test_open_result_and_accept(user: User, cases: dict[str, str]) -> None
     await user.open(f"/read/{cases['high']}")
     await user.should_see("High priority")
     await user.should_see("0.93")
-    await user.should_see("calibrated probability, right breast · 2 views")
+    await user.should_see("calibrated probability, right breast")
+    await user.should_see("2 views · decision support, not a diagnosis")
     await user.should_see("Model mii-cbis-3.0 · 96 features · 4.6 s")
     await user.should_see("It is not an outline of a lesion.")
     await user.should_see(marker="share-DenseNet121")
@@ -92,18 +93,20 @@ async def test_read_then_reveal_hides_the_result(user: User, cases: dict[str, st
     await user.open(f"/read/{cases['high']}")
     await user.should_see("Result hidden while you read")
     await user.should_not_see("High priority")
-    user.find(kind=ui.button, content="Reveal (R)").click()
+    user.find(kind=ui.button, content="Reveal").click()
     await user.should_see("High priority")
 
 
-async def test_technologist_cannot_open_results_or_images(user: User, cases: dict[str, str]) -> None:
+async def test_technologist_sees_uploads_but_not_results_or_heatmaps(user: User, cases: dict[str, str]) -> None:
+    """W3 shows the technologist the images they uploaded; results and heat-maps stay with radiologists."""
     await sign_in(user, "t@clinic.example", "Case details")
     assert (await user.http_client.get(f"/read/{cases['high']}")).status_code == 403
     with session_scope() as s:
         from mii.services.cases import case_images
 
         image_id = str(case_images(s, uuid.UUID(cases["high"]))[0].image_id)
-    assert (await user.http_client.get(f"/media/images/{image_id}.png")).status_code == 403
+    assert (await user.http_client.get(f"/media/images/{image_id}.png")).status_code == 200
+    assert (await user.http_client.get(f"/media/heatmaps/{image_id}.png")).status_code == 403
 
 
 async def test_radiologist_gets_image_and_heatmap(user: User, cases: dict[str, str]) -> None:

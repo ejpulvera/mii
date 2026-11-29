@@ -4,6 +4,15 @@ MII sorts screening mammograms into **High**, **Intermediate** and **Low** readi
 regions most influenced each score. It is decision support only: every case is still read by a radiologist,
 and the radiologist makes the final call. Patient records hold a pseudonymous code and a birth year only.
 
+## Finding your way
+
+Every screen follows the wireframes in the SRS (W1–W10):
+
+- On the left, a sidebar holds your screens. The number next to **Worklist** counts High cases nobody has
+  read yet. Below the screens are the decision-support note, your name and **Sign out**.
+- On a narrow window or a tablet, the sidebar folds away behind the menu button at the top.
+- Each screen's title and subtitle sit at the top, with its main action on the right.
+
 ## Signing in
 
 Open the MII address your administrator gave you and sign in with your clinic e-mail and password.
@@ -32,18 +41,21 @@ Open the MII address your administrator gave you and sign in with your clinic e-
    refuses anything that looks like one.
 3. Enter the birth year, the exam date, the referring clinic or screening site, and the breast density if
    it is known.
-4. Click **Create case and add images**.
-5. Upload the four views: R-CC, L-CC, R-MLO and L-MLO. DICOM, PNG and JPEG are accepted, up to 50 MB each.
+4. Click **Save draft**. The case keeps its code and the **Mammograms** panel opens.
+5. Drop each view on its tile, or click the tile to browse: R-CC, L-CC, R-MLO and L-MLO. DICOM, PNG and JPEG
+   are accepted, up to 50 MB each. Each tile shows the image you uploaded, so you can see that it is the
+   right view.
    - Each file is checked as it arrives. The short side must be at least 896 px, and DICOM tags must match
      the slot. A failed check says why. Use **Remove** and upload the right file.
    - A breast with only one view can still be analysed. It is marked "one view".
    - DICOM files are stored without patient identifiers, and every file is encrypted.
-6. Click **Run analysis**. Each breast takes about 10 to 30 seconds. The page shows **Analysis completed**
-   when both breasts are scored. If the analysis service is unavailable, MII retries 3 times and then shows
-   the reason and a **Try again** button.
+6. Click **Run analysis**. The analysis screen (W4) shows each step as it finishes. Each breast takes about
+   10 to 30 seconds, and you can leave the page. When it says **Analysis completed**, click
+   **Register next case**. If the analysis service is unavailable, MII retries 3 times and then shows the
+   reason and a **Try again** button.
 
-Everything can be done with the keyboard. Tab moves between fields and buttons, and Enter on an
-**Add** button opens the file picker.
+Everything can be done with the keyboard. Tab moves between fields and buttons, and Enter on a
+tile opens the file picker.
 
 ## Radiologist: the worklist
 
@@ -51,7 +63,8 @@ The worklist shows analysed cases awaiting a read, worst first:
 
 - High, then Intermediate, then Low.
 - Within each tier, higher probability first.
-- 50 rows per page, with **Previous 50** and **Next 50** buttons.
+- 25 rows per page, with **Previous 25** and **Next 25** buttons.
+- Click a stat card or a tier chip to show only that tier; click it again to show all.
 
 Low cases are never hidden. They are routine, and they must still be read.
 
@@ -102,7 +115,8 @@ next case awaiting a read opens.
 
 ## Radiologist: the report
 
-After a decision, **Report (PDF)** opens the report screen:
+After a decision, **Generate report (PDF)** opens the report preview. The preview is laid out as the PDF
+will be:
 
 1. Write your impression.
 2. Choose what to include.

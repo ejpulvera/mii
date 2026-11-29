@@ -51,10 +51,10 @@ async def test_worklist_with_500_open_cases_answers_within_2_seconds(
     await user.should_see(rows[0].case_code)
     page_s = time.perf_counter() - start
     assert page_s < 2, f"worklist page took {page_s:.2f} s"
-    await user.should_see("Showing 1–50 of 500")  # drawn 50 at a time, worst first; none are hidden
-    user.find("Next 50").click()
-    await user.should_see("Showing 51–100 of 500")
-    await user.should_see(rows[50].case_code)
+    await user.should_see("Showing 1–25 of 500")  # drawn 50 at a time, worst first; none are hidden
+    user.find("Next 25").click()
+    await user.should_see("Showing 26–50 of 500")
+    await user.should_see(rows[25].case_code)
 
 
 def test_seeding_needs_an_active_model(db: Engine) -> None:

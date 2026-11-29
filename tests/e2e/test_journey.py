@@ -31,12 +31,14 @@ def test_technologist_registers_a_case_and_runs_the_analysis(page: Page, live: L
     page.get_by_label("Patient code").fill("PT-2026-0901")
     page.get_by_label("Birth year").fill("1971")
     page.get_by_label("Referring clinic or screening site").fill("Cebu screening site 2")
-    page.get_by_role("button", name="Create case and add images").click()
-    uploads = page.locator("input[type=file]")
-    expect(uploads).to_have_count(4)
-    for slot, name in enumerate(["R-CC.png", "L-CC.png", "R-MLO.png", "L-MLO.png"]):
-        page.locator("input[type=file]").nth(slot).set_input_files(live.image(name))
-        expect(page.get_by_role("button", name=f"Remove {name[:-4]}")).to_be_visible()
+    page.get_by_role("button", name="Save draft").click()
+    expect(page.locator(".mii-drop input[type=file]")).to_have_count(4)
+    for name in ["R-CC.png", "L-CC.png", "R-MLO.png", "L-MLO.png"]:
+        slot = name[:-4]
+        page.locator(".mii-drop", has_text=f"Drop {slot} here").locator("input[type=file]").set_input_files(
+            live.image(name)
+        )
+        expect(page.get_by_role("button", name=f"Remove {slot}")).to_be_visible()
     assert_accessible(page, "W3 images uploaded")
     page.get_by_role("button", name="Run analysis").click()
     expect(page.get_by_text("Analysis completed")).to_be_visible(timeout=90_000)
@@ -61,8 +63,8 @@ def test_radiologist_reads_accepts_and_signs_the_report(page: Page) -> None:
     page.keyboard.press("a")
     expect(page).to_have_url(re.compile("/worklist$"))  # accepted; no other case is waiting
     page.goto(f"/read/{CASE['id']}")
-    expect(page.get_by_role("button", name="Report (PDF)")).to_be_visible()
-    page.get_by_role("button", name="Report (PDF)").click()
+    expect(page.get_by_role("button", name="Generate report (PDF)")).to_be_visible()
+    page.get_by_role("button", name="Generate report (PDF)").click()
     expect(page).to_have_url(re.compile(f"/report/{CASE['id']}$"))
     assert_accessible(page, "W10 report")
     page.get_by_role("textbox").first.fill("Irregular density, right breast. Recommend diagnostic work-up.")

@@ -19,7 +19,8 @@ from mii.domain.triage import Tier
 from mii.domain.worklist import filter_rows
 from mii.services import analysis, audit, models_registry, review, worklist
 from mii.services.cases import case_images, get_case
-from mii.web.components import TIER_COLOUR, probability_bar, tier_icon_svg
+from mii.web import layout
+from mii.web.components import TIER_COLOUR, kbd_html, probability_bar_html, tier_icon_svg
 from mii.web.theme import T
 
 REVEAL_SECONDS = 10
@@ -39,7 +40,7 @@ def _queue(current: str) -> tuple[int, int, str | None, str | None]:
 
 
 def register_page(
-    guard: Callable[[Screen], Any], shell: Callable[[str], None], session: Callable[[], dict[str, Any]]
+    guard: Callable[[Screen], Any], shell: Callable[..., Any], session: Callable[[], dict[str, Any]]
 ) -> None:
     @ui.page("/read/{case_id}", title="MII · Case result")
     def read_case(case_id: str) -> Any:
@@ -54,10 +55,10 @@ def register_page(
                 code = case.case_code
                 audit.record(db, Action.VIEW, user_id=user_id, entity="case", entity_id=code, detail="result opened")
         if code is None:
-            shell("Case result")
+            shell("Case result", "", Screen.WORKLIST)
             ui.label("This case has no result to read. Go back to the worklist.").classes("mii-card p-6")
             return None
-        shell("Case result")
+        shell("Case result", "", Screen.WORKLIST)
         _Reader(case_id, user_id).render()
         return None
 
@@ -89,16 +90,18 @@ class _Reader:
         self.zoom = 1.0
         self.left = REVEAL_SECONDS
 
-    # ---------------------------------------------------------------- layout
+    # ---------------------------------------------------------------- layout (wireframes W5, W5b)
     def render(self) -> None:
         pos, total, self.prev, self.next = _queue(self.case_id)
         where = f"Case {pos} of {total} on the worklist" if pos else "Not on the awaiting-read list"
-        ui.label(f"{where} · J / K to move between cases").style(f"color:{T['ink2']}")
-        with ui.row().classes("w-full gap-5 items-start no-wrap"):
-            with ui.element("div").classes("grow"):
-                self.viewer_area = ui.element("div").classes("w-full")
-            with ui.element("div").classes("w-[26rem] shrink-0"):
-                self.panel_area = ui.element("div").classes("w-full")
+        layout.set_sub(f"{where} · J / K to move between cases")
+        with layout.actions():
+            ui.button("Back to worklist", icon="arrow_back", on_click=lambda: ui.navigate.to("/worklist")).classes(
+                "mii-quiet mii-small"
+            )
+        with ui.element("div").classes("mii-read"):
+            self.viewer_area = ui.element("div").classes("min-w-0")
+            self.panel_area = ui.element("div").classes("min-w-0")
         self.draw()
         ui.keyboard(on_key=self.on_key)
         if not self.revealed:
@@ -108,157 +111,170 @@ class _Reader:
         self.viewer_area.clear()
         with self.viewer_area:
             self.viewer()
+        self.draw_panel()
+
+    def draw_panel(self) -> None:
         self.panel_area.clear()
         with self.panel_area:
             self.panel()
 
     def viewer(self) -> None:
-        with ui.element("div").classes("mii-viewer p-4 w-full").style("min-height:78vh"):
-            with ui.row().classes("w-full no-wrap gap-4 items-start"):
-                with ui.column().classes("gap-3 shrink-0"):
-                    for i, s in enumerate(self.slots):
-                        img = self.images[s]
-                        on = s == self.slot
-                        with (
-                            ui.element("div")
-                            .classes("cursor-pointer")
-                            .style(
-                                f"border:2px solid {'#D7DBDE' if on else 'transparent'};border-radius:14px;padding:2px"
-                            )
-                            .on("click", lambda _=None, s=s: self.show(s))
-                            .mark(f"thumb-{slot_label(*s)}")
-                        ):
-                            ui.html(
-                                f'<img src="/media/images/{img.image_id}.png" alt="{slot_label(*s)}" '
-                                f'style="width:84px;height:104px;object-fit:contain;border-radius:10px;display:block">'
-                            )
-                            ui.label(f"{i + 1} · {slot_label(*s)}").classes("text-xs text-center").style(
-                                f"color:{T['view_text']}"
-                            )
-                with ui.column().classes("grow gap-3"):
-                    if self.slot is None:
-                        ui.label("No images.").style(f"color:{T['view_text']}")
-                        return
-                    img = self.images[self.slot]
-                    show_heat = self.heat_on and self.revealed
-                    heat = (
-                        f'<img src="/media/heatmaps/{img.image_id}.png" alt="heat-map" style="position:absolute;'
-                        f'inset:0;width:100%;height:100%;object-fit:contain;opacity:{self.opacity}">'
-                        if show_heat
-                        else ""
-                    )
-                    ui.html(
-                        f'<div style="overflow:auto;max-height:68vh;border-radius:18px">'
-                        f'<div style="position:relative;width:{self.zoom * 100}%;margin:auto">'
-                        f'<img src="/media/images/{img.image_id}.png" alt="{slot_label(*self.slot)} mammogram" '
-                        f'style="display:block;width:100%;max-height:{68 * self.zoom}vh;object-fit:contain">'
-                        f"{heat}</div></div>"
-                    ).classes("w-full").mark("main-image")
+        with ui.element("div").classes("mii-viewer").props('role="region" aria-label="Mammogram viewer"'):
+            with ui.element("div").classes("mii-thumbs"):
+                for i, s in enumerate(self.slots):
+                    img = self.images[s]
+                    on = s == self.slot
                     with (
-                        ui.row()
-                        .classes("items-center gap-4 px-4 py-2 rounded-full")
-                        .style(f"background:#1C2024;color:{T['view_text']}")
+                        ui.element("button")
+                        .classes("mii-thumb" + (" on" if on else ""))
+                        .props(
+                            f'type="button" aria-label="View {i + 1}: {slot_label(*s)}" '
+                            f'aria-pressed="{str(on).lower()}"'
+                        )
+                        .on("click", lambda _=None, s=s: self.show(s))
+                        .mark(f"thumb-{slot_label(*s)}")
                     ):
-                        ui.label(slot_label(*self.slot)).classes("font-bold")
-                        sw = ui.switch("H  Heat-map", value=show_heat, on_change=lambda e: self.set_heat(e.value))
-                        sw.props("dark color=orange" + ("" if self.revealed else " disable")).mark("heat-toggle")
-                        ui.label("Opacity")
-                        ui.slider(
-                            min=0.1,
-                            max=1.0,
-                            step=0.05,
-                            value=self.opacity,
-                            on_change=lambda e: self.set_opacity(e.value),
-                        ).props(
-                            'dark color=orange aria-label="Heat-map opacity"' + ("" if show_heat else " disable")
-                        ).classes("w-32").mark("opacity")
+                        ui.html(
+                            f'<img src="/media/images/{img.image_id}.png" alt="" loading="lazy">'
+                            f'<span class="tag">{slot_label(*s)}</span>'
+                        ).style("display:contents")
+            with ui.element("div").classes("mii-main"):
+                if self.slot is None:
+                    ui.label("No images.").style(f"color:{T['view_text']}")
+                    return
+                img = self.images[self.slot]
+                show_heat = self.heat_on and self.revealed
+                with ui.element("div").classes("mii-stage").mark("main-image"):
+                    ui.html(f'<span class="tag">{slot_label(*self.slot)}</span>')
+                    self.frame = ui.element("div").classes("frame").style(self._frame_style())
+                    with self.frame:
+                        ui.element("img").props(
+                            f'src="/media/images/{img.image_id}.png" alt="{slot_label(*self.slot)} mammogram"'
+                        )
+                        self.heat = (
+                            ui.element("img")
+                            .classes("heat")
+                            .props(f'src="/media/heatmaps/{img.image_id}.png" alt="heat-map overlay"')
+                            .style(f"opacity:{self.opacity if show_heat else 0}")
+                        )
+                with ui.element("div").classes("mii-bar").props('role="toolbar" aria-label="Viewer controls"'):
+                    self.heat_btn = (
+                        ui.element("button")
+                        .classes("k")
+                        .props(
+                            f'type="button" aria-pressed="{str(show_heat).lower()}"'
+                            + ("" if self.revealed else " disabled")
+                        )
+                        .on("click", lambda: self.set_heat(not self.heat_on))
+                        .mark("heat-toggle")
+                    )
+                    with self.heat_btn:
+                        self.heat_text = ui.html(self._heat_label(show_heat)).style("display:contents")
+                    with ui.element("span").classes("k"):
                         ui.button("−", on_click=lambda: self.set_zoom(-0.5)).props(
-                            'flat dense color=white aria-label="Zoom out"'
-                        ).mark("zoom-out")
-                        ui.label(f"{self.zoom:.1f}×").mark("zoom-level")
+                            'flat dense round aria-label="Zoom out"'
+                        ).classes("mii-kbd dark").style("min-height:24px;padding:0 7px").mark("zoom-out")
                         ui.button("+", on_click=lambda: self.set_zoom(0.5)).props(
-                            'flat dense color=white aria-label="Zoom in"'
-                        ).mark("zoom-in")
-                        ui.label("1–4 views").classes("text-xs")
+                            'flat dense round aria-label="Zoom in"'
+                        ).classes("mii-kbd dark").style("min-height:24px;padding:0 7px").mark("zoom-in")
+                        self.zoom_label = ui.label(f"{self.zoom:.1f}×").mark("zoom-level")
+                    ui.html(kbd_html("1–4", "views", dark=True)).style("display:contents")
+                    ui.element("div").classes("grow")
+                    if self.revealed:
+                        with ui.element("span").classes("k").style("gap:12px"):
+                            ui.label("Opacity")
+                            ui.slider(
+                                min=0.1, max=1.0, step=0.05, value=self.opacity,
+                                on_change=lambda e: self.set_opacity(e.value),
+                            ).props('dark dense color=grey-4 aria-label="Heat-map opacity"').style(
+                                "width:84px"
+                            ).mark("opacity")  # fmt: skip
+
+    def _heat_label(self, on: bool) -> str:
+        return kbd_html("H", f"Heat-map {'on' if on else 'off'}", dark=True)
+
+    def _frame_style(self) -> str:
+        return f"width:{self.zoom * 100:.0f}%;height:{self.zoom * 100:.0f}%"
 
     def panel(self) -> None:
-        with ui.card().classes("mii-card p-6 w-full gap-3"):
-            ui.label(f"{self.case.case_code} · {self.patient_code}").classes("font-bold").style(f"color:{T['ink2']}")
+        with layout.card("p-[30px] w-full flex flex-col gap-4 mii-fade"):
+            ui.label(f"{self.case.case_code} · {self.patient_code}").classes("font-bold text-[15px] mii-muted")
             if not self.revealed:
-                with (
-                    ui.column()
-                    .classes("w-full items-center gap-2 p-6")
-                    .style(f"border:1.5px dashed {T['line']};border-radius:24px;background:{T['canvas']}")
-                    .mark("hidden-result")
-                ):
-                    ui.label("Result hidden while you read").classes("text-lg font-bold")
-                    ui.label(f"Read-then-reveal is on. Opens in {self.left} s.").style(f"color:{T['ink2']}")
-                    ui.button("Reveal (R)", on_click=self.reveal).props("outline")
+                with ui.element("div").classes("mii-hidden").mark("hidden-result"):
+                    ui.icon("visibility", size="34px").style(f"color:{T['ink2']}")
+                    ui.label("Result hidden while you read").classes("text-[17px] font-bold mt-2")
+                    ui.label(f"Read-then-reveal is on. Opens in {self.left} s.").classes("text-sm mii-muted")
+                    ui.button("Reveal", on_click=self.reveal).classes("mii-quiet mt-3").style("min-width:160px").props(
+                        'aria-keyshortcuts="R"'
+                    ).mark("reveal")
                 self.reveal_setting()
                 return
             breast = self.slot[0].value if self.slot else None
             r = self.results.get(breast or "")
             if r is None:
-                ui.label("This breast has no result.").style(f"color:{T['ink2']}")
+                ui.label("This breast has no result.").classes("mii-muted")
             else:
                 self.breast_result(r)
-            others = [x for lat, x in self.results.items() if lat != breast]
-            for o in others:
+            for o in (x for lat, x in self.results.items() if lat != breast):
                 ui.html(
-                    f'<span class="text-sm" style="display:flex;gap:6px;align-items:center;color:{T["ink2"]}">'
-                    f"{tier_icon_svg(o.tier, 10)}{SIDE[o.laterality].capitalize()}: {o.tier}, {o.probability_cal:.2f}"
-                    f" · the case takes the higher tier</span>"
+                    f'<span class="text-[13px]" style="display:flex;gap:8px;align-items:center;color:{T["ink2"]}">'
+                    f"{tier_icon_svg(o.tier, 11)}{SIDE[o.laterality].capitalize()}: {o.tier}, {o.probability_cal:.2f}"
+                    " · the case takes the higher tier</span>"
                 )
             if r is not None:
                 feats = f" · {r.n_features} features" if r.n_features else ""
                 lat = f" · {r.latency_s:.1f} s" if r.latency_s else ""
-                with ui.row().classes("w-full justify-between text-sm").style(f"color:{T['ink3']}"):
+                with ui.row().classes("w-full justify-between items-center text-[13px] mii-faint"):
                     ui.label(f"Model {r.model_version_id}{feats}{lat}").mark("model-line")
-                    ui.link("Model card", "/model").style(f"color:{T['pine']}")
-            ui.label(HEATMAP_NOTE).classes("text-sm").style(f"color:{T['ink2']}")
+                    ui.link("Model card", "/model").classes("font-bold no-underline")
+            ui.label(HEATMAP_NOTE).classes("text-[13px] mii-muted")
             self.decision()
             self.reveal_setting()
 
     def breast_result(self, r: BreastResult) -> None:
         tier = Tier(r.tier)
         fg, bg = (T[k] for k in TIER_COLOUR[tier])
-        with ui.column().classes("w-full gap-1 p-4").style(f"background:{bg};border-radius:24px").mark("breast-result"):
-            ui.html(
-                f'<span style="display:flex;gap:10px;align-items:center;font-size:1.5rem;font-weight:700;'
-                f'color:{fg}">{tier_icon_svg(tier, 22)}{tier.value} priority</span>'
-            )
-            with ui.row().classes("items-end gap-4"):
-                ui.label(f"{r.probability_cal:.2f}").classes("text-5xl font-bold").style(f"color:{fg}").mark(
-                    "probability"
-                )
-                with ui.column().classes("gap-0"):
+        with ui.element("div").classes("mii-tierbox").style(f"background:{bg};color:{fg}").mark("breast-result"):
+            ui.html(f'<div class="name">{tier_icon_svg(tier, 24)}{tier.value} priority</div>')
+            with ui.element("div").classes("num"):
+                ui.label(f"{r.probability_cal:.2f}").classes("text-[44px] font-bold leading-none").mark("probability")
+                with ui.column().classes("gap-1"):
                     views = f"{r.n_views} view{'s' if r.n_views != 1 else ''}"
-                    ui.label(f"calibrated probability, {SIDE[r.laterality]} · {views}").mark("views-used")
-                    ui.label("decision support, not a diagnosis").classes("text-sm").style(f"color:{T['ink2']}")
-        probability_bar(r.probability_cal, *self.thresholds)
+                    ui.label(f"calibrated probability, {SIDE[r.laterality]}").classes("text-[13.5px]").style(
+                        f"color:{T['ink']}"
+                    ).mark("views-used")
+                    ui.label(f"{views} · decision support, not a diagnosis").classes("text-[13px] mii-muted")
         t_low, t_high = self.thresholds
-        with ui.row().classes("w-full justify-between text-xs").style(f"color:{T['ink2']}"):
-            ui.label("Low").style(f"color:{T['low']};font-weight:700")
-            ui.label(f"t_low {t_low:.3f}")
-            ui.label(f"t_high {t_high:.3f}")
-            ui.label("High").style(f"color:{T['high']};font-weight:700")
-        ui.label("Why this result").classes("text-lg font-bold mt-2")
-        ui.label(
-            f"Share of the score by CNN ({SIDE[r.laterality]}, {'CC + MLO' if r.n_views == 2 else 'one view'})"
-        ).classes("text-sm").style(f"color:{T['ink2']}")
+        ui.html(
+            '<div style="padding-top:6px">'
+            + probability_bar_html(r.probability_cal, t_low, t_high)
+            + '<div style="position:relative;height:22px;margin-top:10px;font-size:12.5px">'
+            f'<span style="position:absolute;left:0;color:{T["low"]};font-weight:700">Low</span>'
+            f'<span style="position:absolute;left:{t_low * 100:.1f}%;transform:translateX(-50%);color:{T["ink2"]}">'
+            f"{t_low:.3f}</span>"
+            f'<span style="position:absolute;left:{t_high * 100:.1f}%;transform:translateX(-50%);color:{T["ink2"]}">'
+            f"{t_high:.3f}</span>"
+            f'<span style="position:absolute;right:0;color:{T["high"]};font-weight:700">High</span></div></div>'
+        ).classes("w-full")
+        with ui.column().classes("w-full gap-1 mt-1"):
+            ui.label("Why this result").classes("mii-h3")
+            ui.label(
+                f"Share of the score by CNN ({SIDE[r.laterality]}, {'CC + MLO' if r.n_views == 2 else 'one view'})"
+            ).classes("text-[13px] mii-muted")
         shares = sorted((r.contributions_json or {}).get("share", {}).items(), key=lambda kv: -kv[1])
         top = max((v for _, v in shares), default=1.0) or 1.0
         for name, v in shares:
-            with ui.row().classes("w-full items-center no-wrap gap-3").mark(f"share-{name}"):
-                ui.label(CNN_LABEL.get(name, name)).classes("w-36")
-                ui.html(
-                    f'<div style="height:10px;border-radius:5px;background:{T["line"]};width:100%">'
-                    f'<div style="height:10px;border-radius:5px;background:#5A4E8C;width:{v / top * 100:.1f}%">'
-                    "</div></div>"
-                ).classes("grow")
-                ui.label(f"{v:.2f}").classes("w-10 text-right font-bold")
+            ui.html(
+                f'<div class="mii-share"><span>{CNN_LABEL.get(name, name)}</span>'
+                f'<div style="height:10px;border-radius:5px;background:{T["line"]}"><div style="height:10px;'
+                f'border-radius:5px;background:{T["model"]};width:{v / top * 100:.1f}%"></div></div>'
+                f'<b style="text-align:right">{v:.2f}</b></div>'
+            ).classes("w-full").mark(f"share-{name}")
 
     def decision(self) -> None:
+        report = ui.button("Generate report (PDF)", on_click=lambda: ui.navigate.to(f"/report/{self.case_id}")).classes(
+            "mii-quiet w-full"
+        )
         if self.review is not None:
             rv = self.review
             text = (
@@ -266,27 +282,32 @@ class _Reader:
             ) + f" · reader tier {rv.reader_tier}"
             with (
                 ui.column()
-                .classes("w-full gap-1 p-3")
+                .classes("w-full gap-1 p-4")
                 .style(f"background:{T['pine_s']};border-radius:18px")
                 .mark("review-done")
             ):
                 ui.label(text).classes("font-bold")
                 if rv.birads:
-                    ui.label(f"BI-RADS {BIRADS[rv.birads]}")
+                    ui.label(f"BI-RADS {BIRADS[rv.birads]}").classes("text-sm")
                 if rv.override_reason:
-                    ui.label(rv.override_reason).classes("text-sm")
-            ui.button("Report (PDF)", on_click=lambda: ui.navigate.to(f"/report/{self.case_id}")).props(
-                "outline"
-            ).classes("w-full").mark("open-report")
+                    ui.label(rv.override_reason).classes("text-sm mii-muted")
+            report.move(target_index=-1)
+            report.mark("open-report")
             return
-        with ui.row().classes("w-full gap-3 no-wrap"):
-            ui.button("Accept tier (A)", on_click=self.accept).classes("grow").mark("accept")
-            ui.button("Override (O)", on_click=self.override_dialog).props("outline color=negative").classes(
-                "grow"
-            ).mark("override")
-        ui.label("Then sign the report from the case history or by opening this case again.").classes("text-xs").style(
-            f"color:{T['ink3']}"
-        )
+        with ui.element("div").classes("grid grid-cols-2 gap-[14px] w-full mt-1"):
+            with ui.button(on_click=self.accept).props('aria-keyshortcuts="A"').mark("accept"):
+                ui.html('Accept tier <span class="mii-kbd" style="color:#fff;border-color:rgba(255,255,255,.6);'
+                        'margin-left:12px">A</span>')  # fmt: skip
+            with (
+                ui.button(on_click=self.override_dialog)
+                .props('aria-keyshortcuts="O"')
+                .classes("mii-danger")
+                .mark("override")
+            ):
+                ui.html(f'Override <span class="mii-kbd" style="color:{T["high"]};border-color:{T["high"]};'
+                        'margin-left:12px">O</span>')  # fmt: skip
+        report.move(target_index=-1)
+        report.props("disable").tooltip("Accept or override the tier first")
 
     def reveal_setting(self) -> None:
         def save(e: Any) -> None:
@@ -297,9 +318,9 @@ class _Reader:
                     db.add(user)
             ui.notify("Read-then-reveal " + ("on: results stay hidden for 10 s on each case." if e.value else "off."))
 
-        ui.switch("Read-then-reveal (my setting)", value=self.hide_first, on_change=save).classes("text-sm").mark(
-            "reveal-setting"
-        )
+        ui.switch("Read-then-reveal (my setting)", value=self.hide_first, on_change=save).classes(
+            "text-[13px] mii-muted -ml-2"
+        ).mark("reveal-setting")
 
     # ---------------------------------------------------------------- actions
     def show(self, slot: tuple[Laterality, View]) -> None:
@@ -308,25 +329,32 @@ class _Reader:
         self.draw()
 
     def set_heat(self, on: bool) -> None:
+        """Changes the overlay in place, without redrawing the viewer."""
         if self.revealed and on != self.heat_on:
             self.heat_on = on
-            self.draw()
+            if hasattr(self, "heat"):
+                self.heat.style(f"opacity:{self.opacity if on else 0}")
+                self.heat_btn.props(f'aria-pressed="{str(on).lower()}"')
+                self.heat_text.set_content(self._heat_label(on))
 
     def set_opacity(self, value: float) -> None:
         if abs(value - self.opacity) > 1e-6:
             self.opacity = value
-            self.draw()
+            if self.heat_on and hasattr(self, "heat"):
+                self.heat.style(f"opacity:{value}")
 
     def set_zoom(self, step: float) -> None:
         self.zoom = min(4.0, max(1.0, self.zoom + step))
-        self.draw()
+        if hasattr(self, "frame"):
+            self.frame.style(self._frame_style())
+            self.zoom_label.text = f"{self.zoom:.1f}×"
 
     def tick(self) -> None:
         self.left -= 1
         if self.left <= 0:
             self.reveal()
         else:
-            self.draw()
+            self.draw_panel()
 
     def reveal(self) -> None:
         if not self.revealed:
@@ -358,34 +386,40 @@ class _Reader:
         model_tier = Tier(self.case.priority_tier or "Low")
         p = max((r.probability_cal for r in self.results.values() if r.tier == model_tier.value), default=0.0)
         state: dict[str, Any] = {"tier": None}
-        with ui.dialog() as dialog, ui.card().classes("mii-card p-8 w-[36rem] gap-3").mark("override-dialog"):
-            ui.label("Override tier").classes("text-2xl font-bold")
-            ui.label(f"{self.case.case_code} · model suggested {model_tier.value} ({p:.2f})").style(
-                f"color:{T['ink2']}"
-            )
-            ui.label("Your tier").classes("font-bold")
-            tiers = ui.toggle([t.value for t in Tier], on_change=lambda e: (state.update(tier=e.value), check())).mark(
-                "override-tier"
+        with (
+            ui.dialog() as dialog,
+            ui.card()
+            .classes("mii-card p-10 w-[600px] max-w-full gap-0")
+            .style("border-radius:30px")
+            .mark("override-dialog"),
+        ):
+            ui.label("Override tier").classes("text-[26px] font-bold").props('role="heading" aria-level="2"')
+            ui.label(f"{self.case.case_code} · model suggested {model_tier.value} ({p:.2f})").classes("mii-muted mt-1")
+            ui.label("Your tier").classes("mii-label mt-7 mb-3")
+            tiers = (
+                ui.toggle([t.value for t in Tier], on_change=lambda e: (state.update(tier=e.value), check()))
+                .props("unelevated no-caps spread")
+                .classes("mii-tiers w-full")
+                .mark("override-tier")
             )
             birads = (
                 ui.select(BIRADS, label="BI-RADS category", on_change=lambda _: check())
-                .props("outlined")
-                .classes("w-full")
+                .props("outlined stack-label")
+                .classes("w-full mii-above mt-6")
                 .mark("override-birads")
             )
             reason = (
                 ui.textarea("Reason (required)", on_change=lambda _: check())
-                .props("outlined")
-                .classes("w-full")
+                .props('outlined stack-label autogrow input-style="min-height:96px"')
+                .classes("w-full mii-above mt-5")
                 .mark("override-reason")
             )
-            problems = ui.label("").classes("text-sm").props('role="alert"').style(f"color:{T['high']}")
-            ui.label("Your override and reason are saved to the audit log.").classes("text-sm").style(
-                f"color:{T['ink2']}"
-            )
-            with ui.row().classes("w-full justify-end gap-3"):
-                ui.button("Cancel", on_click=dialog.close).props("flat")
-                save = ui.button("Save override").props("disable").mark("save-override")
+            problems = ui.label("").classes("text-sm mt-2").props('role="alert"').style(f"color:{T['high']}")
+            ui.label("Your override and reason are saved to the audit log.").classes("text-[13px] mii-muted mt-1")
+            with ui.row().classes("w-full items-center gap-4 mt-8 no-wrap"):
+                ui.label("Esc closes").classes("text-[13px] mii-faint grow")
+                ui.button("Cancel", on_click=dialog.close).classes("mii-quiet").style("min-width:124px")
+                save = ui.button("Save override").props("disable").style("min-width:180px").mark("save-override")
 
             def check() -> None:
                 result = check_override(model_tier, state["tier"], birads.value, reason.value or "")
