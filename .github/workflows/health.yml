@@ -12,7 +12,7 @@ jobs:
       - if: success() && vars.SENTRY_CRON_URL != ''
         run: curl --fail "${{ vars.SENTRY_CRON_URL }}?status=ok"
       - if: failure()
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             await github.rest.issues.create({...context.repo, title: "Health check failed", labels: ["critical"],
