@@ -7,8 +7,18 @@ theme:
   features: [navigation.sections, search.highlight, content.code.copy]
 extra_css: [stylesheets/mii.css]
 plugins: [search, mkdocstrings]
+markdown_extensions:
+  - admonition
+  - tables
+  - attr_list
+  - pymdownx.tasklist: { custom_checkbox: true }
+  - pymdownx.superfences
+  - pymdownx.snippets
 nav:
   - Home: index.md
   - User guide: user-guide.md
   - Administrator guide: admin-guide.md
   - Developer guide: developer-guide.md
+  - Security: security.md
+  - Testing and release report: testing.md
+  - Changelog: changelog.md

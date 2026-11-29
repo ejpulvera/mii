@@ -1,0 +1,19 @@
+name: release
+# Pushing a tag such as v1.0.0 publishes a GitHub Release whose notes are that version's CHANGELOG section.
+# (deploy.yml, started by the same tag, ships it to Heroku and Azure.)
+on:
+  push: { tags: ["v*.*.*"] }
+permissions: { contents: write }
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take this version's section of CHANGELOG.md
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk -v v="## [$VERSION]" 'index($0, v) == 1 {on=1; next} /^## \[/ {on=0} on' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "CHANGELOG.md has no section for $VERSION"; exit 1; }
+      - run: gh release create "$GITHUB_REF_NAME" --title "MII $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+        env: { GH_TOKEN: "${{ github.token }}" }

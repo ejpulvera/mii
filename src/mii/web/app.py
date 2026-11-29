@@ -2,7 +2,8 @@
 
 Sprint 1: sign-in (W1), role-based access to every screen (FR-02), 15-minute idle lock and account lockout
 (FR-03), and an audit row for every sign-in, sign-out, lock and refused access (FR-20).
-Screens other than sign-in are placeholders until their sprint.
+Sprint 6: the session ID is rotated at sign-in and sign-out, and every response carries security headers
+(see security.py).
 """
 
 from __future__ import annotations
@@ -13,14 +14,15 @@ import secrets
 import uuid
 from collections.abc import Callable
 from datetime import timedelta
+from pathlib import Path
 from typing import Any
 
-from fastapi import HTTPException, Response
+from fastapi import HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, RedirectResponse
 from nicegui import app, ui
 from PIL import Image
 
-from mii import jobs
+from mii import __version__, jobs, observability
 from mii.db.models import CaseImage, Report
 from mii.db.session import session_scope
 from mii.domain.access import HOME, Role, Screen, allowed
@@ -39,10 +41,12 @@ from mii.web import (
     models_page,
     reading,
     report_page,
+    security,
     worklist_page,
 )
 from mii.web.theme import CSS, T
 
+STATIC = Path(__file__).parent / "static"  # self-hosted font, so no page loads anything from another site
 PRIVATE = {"Cache-Control": "no-store"}  # mammograms are never cached by the browser or a proxy
 DISCLAIMER = "For clinical decision support only. Not a diagnosis. Uses pseudonymised patient codes."
 ROLE_LABEL = {
@@ -59,6 +63,19 @@ NAV = [
     (Screen.MODEL_ADMIN, "Model versions"),
     (Screen.ADMIN, "Administration"),
 ]
+# Names Quasar leaves out (WCAG 4.1.2): the top loading bar, and each upload slot's "Pick files" button, which
+# is otherwise named the same in all four slots, so it takes the slot's title ("Add R-CC").
+A11Y_JS = """
+const name = () => {
+  document.querySelectorAll('.q-loading-bar:not([aria-label])').forEach(el => el.setAttribute('aria-label', 'Loading'));
+  document.querySelectorAll('.q-uploader').forEach(u => {
+    const title = u.querySelector('.q-uploader__title'), button = u.querySelector('.q-uploader__header .q-btn');
+    if (title && button && button.getAttribute('aria-label') !== title.innerText)
+      button.setAttribute('aria-label', title.innerText);
+  });
+};
+new MutationObserver(name).observe(document.body, {childList: true, subtree: true});
+"""
 # Sends at most one "still here" message every 30 s while the reader moves the mouse, types or scrolls.
 ACTIVITY_JS = """
 (() => {
@@ -78,10 +95,10 @@ def _session() -> dict[str, Any]:
     return app.storage.user  # type: ignore[return-value]
 
 
-def _sign_in(user_id: str, role: str) -> None:
-    s = _session()
-    s.clear()
-    s.update(user_id=user_id, role=role, last_seen=guard.now().isoformat())
+def _sign_in_ticket(user_id: str, role: str) -> str:
+    """Sign-in finishes at /auth/complete, which gives the browser a new session ID (ASVS 3.2.1)."""
+    _session().clear()
+    return security.issue(security.session_id(security.current_request()), {"user_id": user_id, "role": role})
 
 
 def _touch() -> None:
@@ -127,7 +144,8 @@ def _forbidden(screen: Screen) -> HTMLResponse:
     home = guard.PATHS[HOME[Role(s["role"])]] if s.get("role") else "/login"
     return HTMLResponse(
         status_code=403,
-        content=f"<!doctype html><title>MII · No access</title><body style='font-family:Arial;padding:48px'>"
+        content="<!doctype html><html lang='en'><title>MII · No access</title>"
+        f"<body style='font-family:Arial;padding:48px'>"
         f"<h1>You don't have access to this screen</h1><p>Your role can't open it. "
         f"<a href='{home}'>Go to your home screen</a>.</p></body>",
     )
@@ -136,7 +154,9 @@ def _forbidden(screen: Screen) -> HTMLResponse:
 # ---------------------------------------------------------------- layout
 def _style() -> None:
     ui.add_css(CSS)
-    ui.colors(primary=T["pine"])  # buttons and focus rings use the style guide's pine, not Quasar blue
+    # Style-guide colours for buttons, focus rings and notifications (Quasar's defaults fail 4.5:1 contrast).
+    ui.colors(primary=T["pine"], positive=T["pine"], negative=T["high"], warning=T["mid"], info=T["low"])
+    ui.add_body_html(f"<script>{A11Y_JS}</script>")
 
 
 def _shell(title: str) -> None:
@@ -229,10 +249,11 @@ def protected(screen: Screen, title: str) -> Callable[[Callable[[], None]], Call
 # ---------------------------------------------------------------- pages
 def build() -> None:
     """Register every route. Called once by main(), and again by each UI test."""
+    app.add_static_files("/static", STATIC)
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:
-        return {"status": "ok"}
+        return {"status": "ok", "version": __version__}  # the deploy smoke test compares it with the tag
 
     @app.get("/api/v1/me")
     def me() -> dict[str, str]:
@@ -290,8 +311,7 @@ def build() -> None:
                     if not result.ok:
                         error.text = result.message
                         return
-                    _sign_in(user_id, role)
-                    ui.navigate.to(guard.PATHS[HOME[Role(role)]])
+                    ui.navigate.to(f"/auth/complete?t={_sign_in_ticket(user_id, role)}")
 
                 password.on("keydown.enter", submit)
                 ui.button("Sign in", on_click=submit).classes("w-full")
@@ -299,9 +319,18 @@ def build() -> None:
                 ui.label(f"Locks after {IDLE_MINUTES} minutes idle.").classes("text-sm").style(f"color:{T['ink3']}")
         return None
 
-    @ui.page("/logout")
-    def logout(reason: str = "") -> RedirectResponse:
+    @app.get("/auth/complete")
+    async def complete_sign_in(request: Request, t: str = "") -> RedirectResponse:
+        data = security.redeem(t, security.session_id(request))
+        if data is None:  # expired, used twice, or opened in another browser
+            return RedirectResponse("/login")
+        await security.rotate(request, {**data, "last_seen": guard.now().isoformat()})
+        return RedirectResponse(guard.PATHS[HOME[Role(data["role"])]])
+
+    @app.get("/logout")
+    async def logout(request: Request, reason: str = "") -> RedirectResponse:
         _end_session(Action.SESSION_LOCKED if reason == "idle" else Action.SIGN_OUT)
+        await security.rotate(request)
         return RedirectResponse("/login?idle=1" if reason == "idle" else "/login")
 
     @ui.page("/")
@@ -393,7 +422,10 @@ def storage_secret(settings: Settings) -> str:
 
 def main() -> None:
     settings = Settings()
+    production = settings.environment == "production"
+    observability.init_sentry(settings, "web")
     build()
+    app.add_middleware(security.SecurityHeaders, production=production)
     if jobs.queue_enabled():  # the analysis worker runs in this process (FR-07)
         app.on_startup(jobs.start_worker)
         app.on_shutdown(jobs.stop_worker)
@@ -404,7 +436,9 @@ def main() -> None:
         reload=False,
         show=False,
         favicon="🩺",
+        language="en-US",  # also sets <html lang>, which screen readers need (WCAG 3.1.1)
         storage_secret=storage_secret(settings),
+        session_middleware_kwargs=security.cookie_options(production),
     )
 
 
