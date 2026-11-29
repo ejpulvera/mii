@@ -15,6 +15,7 @@ class Action(StrEnum):
     SESSION_LOCKED = "session_locked"  # idle for 15 minutes
     ACCESS_DENIED = "access_denied"  # HTTP 403
     CREATE = "create"
+    DELETE = "delete"  # a draft image replaced or removed before analysis
     VIEW = "view"
     ANALYSIS = "analysis"
     REVIEW = "review"

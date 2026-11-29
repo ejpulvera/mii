@@ -24,6 +24,10 @@ web = [
   "reportlab>=4.2",
   "sentry-sdk[fastapi]>=2.10",
   "structlog>=24.1",
+  # image intake (Sprint 2): open PNG/JPEG, read and de-identify DICOM
+  "pillow>=10.4",
+  "pydicom>=2.4",
+  "numpy>=1.26",
 ]
 inference = [
   # v3 bundles (frozen encoders, PyTorch). Keep torch on the version recorded in the bundle's
