@@ -273,13 +273,18 @@ class _Reader:
                     ui.label(f"BI-RADS {BIRADS[rv.birads]}")
                 if rv.override_reason:
                     ui.label(rv.override_reason).classes("text-sm")
+            ui.button("Report (PDF)", on_click=lambda: ui.navigate.to(f"/report/{self.case_id}")).props(
+                "outline"
+            ).classes("w-full").mark("open-report")
             return
         with ui.row().classes("w-full gap-3 no-wrap"):
             ui.button("Accept tier (A)", on_click=self.accept).classes("grow").mark("accept")
             ui.button("Override (O)", on_click=self.override_dialog).props("outline color=negative").classes(
                 "grow"
             ).mark("override")
-        ui.label("Generate report (PDF) arrives in Sprint 5.").classes("text-xs").style(f"color:{T['ink3']}")
+        ui.label("Then sign the report from the case history or by opening this case again.").classes("text-xs").style(
+            f"color:{T['ink3']}"
+        )
 
     def reveal_setting(self) -> None:
         def save(e: Any) -> None:

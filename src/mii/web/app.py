@@ -21,16 +21,26 @@ from nicegui import app, ui
 from PIL import Image
 
 from mii import jobs
-from mii.db.models import CaseImage
+from mii.db.models import CaseImage, Report
 from mii.db.session import session_scope
 from mii.domain.access import HOME, Role, Screen, allowed
 from mii.domain.audit import Action
 from mii.domain.session_policy import IDLE_MINUTES
 from mii.services import analysis, audit, display, worklist
-from mii.services.auth import authenticate, get_user
+from mii.services.auth import authenticate, get_user, session_role
 from mii.services.storage import image_store
 from mii.settings import Settings
-from mii.web import guard, intake, models_page, reading, worklist_page
+from mii.web import (
+    admin_page,
+    guard,
+    history_page,
+    intake,
+    model_card_page,
+    models_page,
+    reading,
+    report_page,
+    worklist_page,
+)
 from mii.web.theme import CSS, T
 
 PRIVATE = {"Cache-Control": "no-store"}  # mammograms are never cached by the browser or a proxy
@@ -94,12 +104,12 @@ def _current_role() -> str | None:
     if not s.get("user_id"):
         return None
     with session_scope() as db:
-        user = get_user(db, s["user_id"])
-        if user is None or not user.is_active or user.locked_at is not None:
-            s.clear()
-            return None
-        s["role"] = user.role
-        return user.role
+        role = session_role(db, s["user_id"])
+    if role is None:
+        s.clear()
+        return None
+    s["role"] = role
+    return role
 
 
 def _record_denied(screen: Screen) -> None:
@@ -301,12 +311,6 @@ def build() -> None:
 
     worklist_page.register_page(protected, _session)
 
-    def placeholder(sprint: int, what: str) -> Callable[[], None]:
-        def render() -> None:
-            ui.label(f"{what} arrives in Sprint {sprint}.").classes("mii-card p-6 w-full")
-
-        return render
-
     intake.register_pages(protected, _guard, _shell, _session)
     protected(Screen.CASE_RESULT, "Case result")(
         lambda: ui.label("Open a case from the worklist.").classes("mii-card p-6 w-full")
@@ -345,25 +349,30 @@ def build() -> None:
     def media_heatmap(image_id: str) -> Response:
         return _media(image_id, heat=True)
 
-    protected(Screen.HISTORY, "Case history")(placeholder(5, "Case history and search"))
-    protected(Screen.MODEL_CARD, "Model card")(placeholder(5, "The model card"))
-    models_page.register_page(protected, _session)
+    history_page.register_page(protected, _session)
+    model_card_page.register_page(protected)
+    report_page.register_page(_guard, _shell, _session)
+    admin_page.register_page(protected, _session)
 
-    @protected(Screen.ADMIN, "Administration")
-    def admin() -> None:
-        ui.label("User management arrives in Sprint 5. Recent audit events:").classes("mt-2")
+    @app.get("/media/reports/{report_id}.pdf")
+    def media_report(report_id: str) -> Response:
+        role = _current_role()
+        if role is None:
+            raise HTTPException(status_code=401, detail="Sign in first.")
+        if not (allowed(role, Screen.CASE_RESULT) or allowed(role, Screen.ADMIN)):
+            _record_denied(Screen.CASE_RESULT)
+            raise HTTPException(status_code=403, detail="Your role can't open reports.")
         with session_scope() as db:
-            rows = [
-                {"at": r.at.strftime("%Y-%m-%d %H:%M:%S"), "action": r.action, "entity": r.entity, "detail": r.detail}
-                for r in audit.recent(db, 50)
-            ]
-        ui.table(
-            columns=[
-                {"name": k, "label": k.capitalize(), "field": k, "align": "left"}
-                for k in ("at", "action", "entity", "detail")
-            ],
-            rows=rows,
-        ).classes("w-full")
+            rep = db.get(Report, _uuid_or_404(report_id))
+            if rep is None:
+                raise HTTPException(status_code=404, detail="No such report.")
+            pdf = image_store().get(rep.blob_uri)
+            audit.record(db, Action.VIEW, user_id=uuid.UUID(_session()["user_id"]), entity="report",
+                         entity_id=str(rep.case_id), detail="downloaded PDF")  # fmt: skip
+        headers = {**PRIVATE, "Content-Disposition": f'attachment; filename="mii-report-{report_id[:8]}.pdf"'}
+        return Response(pdf, media_type="application/pdf", headers=headers)
+
+    models_page.register_page(protected, _session)
 
 
 def _uuid_or_404(value: str) -> uuid.UUID:

@@ -50,3 +50,12 @@ def heatmap_png(grey_png: bytes, size: tuple[int, int]) -> bytes:
     rgba[..., :3] = _LUT[h].astype(np.uint8)
     rgba[..., 3] = np.clip(h.astype(np.float32) * 1.15, 0, 255).astype(np.uint8)  # faint heat stays faint
     return _png(Image.fromarray(rgba, "RGBA"))
+
+
+def overlay_png(mammogram: bytes, heat_rgba: bytes, opacity: float = 0.55) -> bytes:
+    """Mammogram with the heat-map blended in, for the PDF report (the viewer blends in the browser instead)."""
+    base = Image.open(io.BytesIO(mammogram)).convert("RGBA")
+    heat = Image.open(io.BytesIO(heat_rgba)).convert("RGBA").resize(base.size)
+    a = (np.asarray(heat)[..., 3].astype(np.float32) * opacity).astype(np.uint8)
+    heat.putalpha(Image.fromarray(a, "L"))
+    return _png(Image.alpha_composite(base, heat).convert("RGB"))

@@ -132,3 +132,12 @@ def get_user(session: Session, user_id: str | uuid.UUID) -> User | None:
         return session.get(User, uuid.UUID(str(user_id)))
     except ValueError:
         return None
+
+
+def session_role(session: Session, user_id: str | uuid.UUID) -> str | None:
+    """The role a signed-in session has on this request (FR-22: changes apply at the next request).
+    None means the session must end: the account was removed, deactivated or locked."""
+    user = get_user(session, user_id)
+    if user is None or not user.is_active or user.locked_at is not None:
+        return None
+    return user.role

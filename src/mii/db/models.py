@@ -2,6 +2,7 @@
 
 Sprint 1: user, audit_log. Sprint 2: patient, case, image. Sprint 3: model_version, breast_result.
 Sprint 4: review; user read-then-reveal setting; feature count per result.
+Sprint 5: report, threshold_change; bundle thresholds kept on model_version.
 """
 
 from __future__ import annotations
@@ -113,8 +114,10 @@ class ModelVersion(SQLModel, table=True):
     bundle_sha256: str = Field(max_length=64)
     platt_a: float | None = None
     platt_b: float | None = None
-    t_low: float
+    t_low: float  # thresholds in use (FR-23 changes them after a second administrator approves)
     t_high: float
+    bundle_t_low: float | None = None  # as shipped in the bundle, for reference and audit
+    bundle_t_high: float | None = None
     metrics_json: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
     validated_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
     deployed_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
@@ -157,3 +160,36 @@ class Review(SQLModel, table=True):
     override_reason: str = Field(default="", max_length=1000)
     model_version_id: str = Field(max_length=64)
     created_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
+
+
+class Report(SQLModel, table=True):
+    """A signed PDF report (FR-18), stored encrypted like the images."""
+
+    __tablename__ = "report"
+
+    report_id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    case_id: uuid.UUID = Field(foreign_key="exam_case.case_id", index=True)
+    signed_by: uuid.UUID = Field(foreign_key="app_user.user_id")
+    blob_uri: str = Field(max_length=300)
+    sha256: str = Field(max_length=64)
+    impression: str = Field(default="", max_length=2000)
+    signed_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
+
+
+class ThresholdChange(SQLModel, table=True):
+    """A proposed change to t_low / t_high (FR-23); inactive until a different administrator approves it."""
+
+    __tablename__ = "threshold_change"
+
+    change_id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    model_version_id: str = Field(foreign_key="model_version.model_version_id", max_length=64)
+    old_t_low: float
+    old_t_high: float
+    t_low: float
+    t_high: float
+    reason: str = Field(max_length=1000)
+    status: str = Field(default="pending", max_length=10, index=True)
+    proposed_by: uuid.UUID = Field(foreign_key="app_user.user_id")
+    proposed_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
+    decided_by: uuid.UUID | None = Field(default=None, foreign_key="app_user.user_id")
+    decided_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))

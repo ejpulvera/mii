@@ -68,6 +68,7 @@ def record_validation(
             platt_a=cal.get("a"),
             platt_b=cal.get("b"),
         )
+    mv.bundle_t_low, mv.bundle_t_high = float(th["t_low"]), float(th["t_high"])
     mv.metrics_json = {
         "golden_max_diff": report.get("max_diff"),
         "golden_cases": len(report.get("cases", [])),
