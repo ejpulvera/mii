@@ -13,7 +13,7 @@ from mii.domain.session_policy import IDLE_MINUTES, is_idle
 PATHS: dict[Screen, str] = {
     Screen.WORKLIST: "/worklist",
     Screen.REGISTER_CASE: "/cases/new",
-    Screen.CASE_RESULT: "/cases",
+    Screen.CASE_RESULT: "/read",
     Screen.HISTORY: "/history",
     Screen.MODEL_CARD: "/model",
     Screen.ADMIN: "/admin",

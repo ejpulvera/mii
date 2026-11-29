@@ -85,6 +85,17 @@ MII_INFERENCE_SECRET=dev python -m mii.web
 
 (each `uvicorn` / `python -m mii.web` in its own Terminal tab; `.env` can hold `MII_INFERENCE_SECRET=dev`).
 
+## Sprint 4: worklist, viewer and review
+
+Radiologists land on the **worklist**: High, then Intermediate, then Low, each by probability; Low cases are
+never hidden. Filters by tier, status and date, and a search box. A header badge counts unread High cases and
+announces new ones within 10 s. **Open** (or Enter) shows the result viewer: the mammogram on a neutral
+dark field with the heat-map on the original image (H toggles it; opacity slider; + / − zoom; 1–4 or the
+thumbnails switch views), and beside it the calibrated probability against both thresholds, views used, each
+CNN's share, feature count and model version. **Accept tier** (A) is one action; **Override** (O) needs a tier,
+a BI-RADS category and a reason, and lowering High to Low asks to confirm. **Read-then-reveal** (a personal
+setting) hides the result for 10 s or until R. J / K move between cases.
+
 ## Develop in Codespaces
 
 Open the repository in a codespace (`.devcontainer/` installs Python 3.12, uv, Playwright and starts PostgreSQL + Azurite).

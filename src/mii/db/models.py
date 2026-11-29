@@ -1,6 +1,7 @@
 """SQLModel tables (SRS ERD). Change a table only together with a new Alembic migration.
 
 Sprint 1: user, audit_log. Sprint 2: patient, case, image. Sprint 3: model_version, breast_result.
+Sprint 4: review; user read-then-reveal setting; feature count per result.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ class User(SQLModel, table=True):
     password_hash: str = Field(max_length=255)  # Argon2id
     is_active: bool = True
     failed_sign_ins: int = 0
+    read_then_reveal: bool = False  # style guide rule 4: hide the result until the reader has looked
     locked_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
     created_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
 
@@ -136,4 +138,22 @@ class BreastResult(SQLModel, table=True):
     contributions_json: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
     heatmaps_json: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
     latency_s: float | None = None
+    n_features: int | None = None  # BWM-MCDM-selected features the classifier used (FR-16)
+    created_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
+
+
+class Review(SQLModel, table=True):
+    """The radiologist's decision on a case (FR-17). The model's tier is copied so agreement can be measured."""
+
+    __tablename__ = "review"
+
+    review_id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    case_id: uuid.UUID = Field(foreign_key="exam_case.case_id", unique=True, index=True)
+    reviewer_id: uuid.UUID = Field(foreign_key="app_user.user_id")
+    decision: str = Field(max_length=10)  # accept | override
+    model_tier: str = Field(max_length=16)
+    reader_tier: str = Field(max_length=16)
+    birads: str | None = Field(default=None, max_length=3)
+    override_reason: str = Field(default="", max_length=1000)
+    model_version_id: str = Field(max_length=64)
     created_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))

@@ -10,7 +10,8 @@ class Status(StrEnum):
     READY = "ready"  # every image passed; analysis can start (Sprint 3 queues it)
     QUEUED = "queued"
     ANALYSING = "analysing"
-    COMPLETED = "completed"
+    COMPLETED = "completed"  # on the worklist, awaiting the radiologist's read
+    REVIEWED = "reviewed"  # accepted or overridden by a radiologist (FR-17)
     FAILED = "failed"
 
 

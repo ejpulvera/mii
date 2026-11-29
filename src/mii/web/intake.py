@@ -38,6 +38,7 @@ STATUS_TEXT = {
     Status.QUEUED: "Queued",
     Status.ANALYSING: "Analysing",
     Status.COMPLETED: "Completed",
+    Status.REVIEWED: "Reviewed by a radiologist",
     Status.FAILED: "Analysis failed",
 }
 BREAST = {Laterality.RIGHT: "Right breast", Laterality.LEFT: "Left breast"}
@@ -169,7 +170,12 @@ def _render_case(case_id: str, user_id: str) -> None:
         editable = status in EDITABLE
         ui.label(info).style(f"color:{T['ink2']}")
         with ui.row().classes("items-center gap-3"):
-            colour = {Status.READY: "pine", Status.COMPLETED: "pine", Status.FAILED: "high"}.get(status, "mid")
+            colour = {
+                Status.READY: "pine",
+                Status.COMPLETED: "pine",
+                Status.REVIEWED: "pine",
+                Status.FAILED: "high",
+            }.get(status, "mid")
             ui.label(STATUS_TEXT[status]).classes("font-bold").style(f"color:{T[colour]}")
             for lat in Laterality:
                 ui.label(f"{BREAST[lat]}: {ready.breasts[lat]}").classes("text-sm px-3 py-1 rounded-full").style(
@@ -210,7 +216,7 @@ def _render_case(case_id: str, user_id: str) -> None:
                 ui.timer(3, body.refresh, once=True)
                 if error:
                     ui.label(f"Retrying after: {error}").classes("text-sm").style(f"color:{T['mid']}")
-            elif status is Status.COMPLETED:
+            elif status in (Status.COMPLETED, Status.REVIEWED):
                 ui.icon("check_circle").style(f"color:{T['pine']}")
                 ui.label(f"Analysis completed with {model}. The case is on the radiologist's worklist.").props(
                     'role="status"'
