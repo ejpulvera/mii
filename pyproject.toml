@@ -1,6 +1,6 @@
 [project]
 name = "mii"
-version = "0.5.0"
+version = "1.0.0"
 description = "MII (says 'M2'): Mammographic Implicit Insight, a breast cancer risk-triage CDSS"
 requires-python = ">=3.12"
 dependencies = [
@@ -94,7 +94,7 @@ select = ["E", "F", "I", "B", "UP", "S"]
 ignore = ["S101"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S105", "S106"]  # test accounts have made-up passwords
+"tests/**" = ["S105", "S106", "S603"]  # made-up test passwords; e2e tests start the app as a subprocess
 
 [tool.mypy]
 python_version = "3.12"

@@ -1,6 +1,13 @@
 # MII — Mammographic Implicit Insight (says “M2”)
 
-Starter repository for the MII risk-triage CDSS (IS295a, E. V. Pulvera). Everything is Python.
+Risk-triage clinical decision support for screening mammography (IS295a capstone, E. V. Pulvera, UP Cebu).
+Version 1.0.0 implements every functional requirement of the SRS (FR-01 to FR-25) and meets its release exit
+criteria (see the testing report). Everything is Python. It is a research prototype, not a cleared medical
+device: decision support only, pseudonymised data only.
+
+**Documentation:** [user guide](docs/user-guide.md) · [administrator guide](docs/admin-guide.md) ·
+[developer guide](docs/developer-guide.md) · [security](docs/security.md) ·
+[testing and release report](docs/testing.md) · [changelog](CHANGELOG.md)
 
 | Part | Where it runs | Entry point |
 |---|---|---|
@@ -8,14 +15,18 @@ Starter repository for the MII risk-triage CDSS (IS295a, E. V. Pulvera). Everyth
 | Inference service (FastAPI + PyTorch CPU) | Azure Container Apps, scale to zero | `uvicorn mii.inference.api:app` |
 | Research notebooks | Paperspace Gradient | `research/` (copy of the baseline code package) |
 
-## Run the tests (works as delivered)
+## Run the tests
 
 ```bash
-pip install -e ".[dev]"      # or: uv pip install -e ".[dev]"
-pytest --cov=mii             # unit, property (Hypothesis) and feature (pytest-bdd) tests
+uv pip install -e ".[web,dev]"
+pytest --cov=mii
+MII_E2E=1 pytest tests/e2e
 ```
 
-Feature files are in `tests/features/`; their steps are in `tests/step_defs/`.
+The first `pytest` runs the unit, property, feature, integration and UI tests. The second runs the
+end-to-end tests in Chromium with axe accessibility scans; install the browser once with
+`playwright install chromium`. Feature files are in `tests/features/`; their steps are in
+`tests/step_defs/`. Load tests: see the developer guide.
 
 ## The model bundle
 
@@ -96,6 +107,22 @@ CNN's share, feature count and model version. **Accept tier** (A) is one action;
 a BI-RADS category and a reason, and lowering High to Low asks to confirm. **Read-then-reveal** (a personal
 setting) hides the result for 10 s or until R. J / K move between cases.
 
+## Sprint 5: reports, history and administration
+
+Radiologists sign a PDF report after a decision. **History** searches finalised cases and shows agreement
+with the model. Administrators manage accounts, export de-identified results and the audit log, and change
+triage thresholds only with a second administrator's approval. The **Model card** shows the active model's
+data, results and limitations.
+
+## Sprint 6: hardening (release 1.0.0)
+
+- End-to-end and keyboard-only journeys, with axe scans of every screen.
+- Schemathesis API tests and Locust load tests.
+- Session rotation, security headers and self-hosted fonts.
+- Sentry with personal data removed, and a restore drill (`python -m mii.cli verify-db`).
+- Worklist pages of 50 rows.
+- Full documentation.
+
 ## Develop in Codespaces
 
 Open the repository in a codespace (`.devcontainer/` installs Python 3.12, uv, Playwright and starts PostgreSQL + Azurite).
@@ -107,6 +134,9 @@ Copy `.env.example` to `.env`, then `python -m mii.web` and open port 8080.
 2. **Azure for Students** ($100 credit): create a resource group, a storage account with private `images` and `models` containers, and a Container App `mii-inference` (2 vCPU, 4 GiB, min replicas 0). Set a $5 budget alert.
 3. **Sentry** (education plan): create two projects, copy the DSNs to config vars, create a cron monitor for `health.yml`.
 4. **GitHub**: add secrets `HEROKU_API_KEY`, `AZURE_CREDENTIALS` and variables `HEROKU_APP`, `AZURE_RG`, `MII_DOMAIN`, `MII_INFERENCE_URL`; protect `main` so `ci` must pass.
-5. Tag a release: `git tag v0.1.0 && git push --tags` runs `deploy.yml`.
+5. Set `MII_ENVIRONMENT=production` on both services. This turns on HSTS and the Secure cookie, and makes
+   missing secrets an error.
+6. Tag a release: `git tag -a v1.0.0 -m "MII 1.0.0"` then `git push origin v1.0.0`. The tag runs
+   `release.yml` (GitHub Release) and `deploy.yml` (deploy plus smoke tests). See the administrator guide.
 
 Never commit datasets, weights, bundles, `.env` or patient data.

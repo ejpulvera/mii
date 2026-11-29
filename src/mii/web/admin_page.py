@@ -9,7 +9,7 @@ from typing import Any
 
 from nicegui import ui
 
-from mii import jobs
+from mii import __version__, jobs
 from mii.db.session import session_scope
 from mii.domain.access import Role, Screen
 from mii.domain.audit import Action
@@ -248,7 +248,7 @@ def _health() -> None:
         running = counts.get(Status.QUEUED.value, 0) + counts.get(Status.ANALYSING.value, 0)
         queue = f"{running} running · {counts.get(Status.FAILED.value, 0)} failed"
         for k, v in (
-            ("Web app", "running"),
+            ("Web app", f"running · v{__version__}"),
             ("Inference service", inference),
             ("Job queue", queue),
             ("Image storage", backend),

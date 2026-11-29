@@ -38,8 +38,19 @@ jobs:
           imageToDeploy: ghcr.io/${{ github.repository_owner }}/mii-inference:${{ github.ref_name }}
 
   smoke:
+    # exit criterion (SRS 13.6): smoke tests pass in production
     runs-on: ubuntu-latest
     needs: [web, inference]
     steps:
-      - run: curl --fail --retry 10 --retry-delay 15 https://${{ vars.MII_DOMAIN }}/healthz
-      - run: curl --fail --retry 10 --retry-delay 15 ${{ vars.MII_INFERENCE_URL }}/v1/health
+      - name: Web app is up and runs the tagged version
+        run: |
+          curl --fail --silent --retry 10 --retry-delay 15 https://${{ vars.MII_DOMAIN }}/healthz | tee health.json
+          grep -q "\"version\":\"${GITHUB_REF_NAME#v}\"" health.json
+      - name: Security headers and HTTPS-only cookie are on
+        run: |
+          curl --fail --silent --dump-header headers.txt -o /dev/null https://${{ vars.MII_DOMAIN }}/login
+          grep -qi "^strict-transport-security:" headers.txt
+          grep -qi "^content-security-policy:" headers.txt
+          grep -i "^set-cookie: mii_session" headers.txt | grep -qi "secure"
+      - name: Inference service has the model loaded
+        run: curl --fail --retry 10 --retry-delay 15 ${{ vars.MII_INFERENCE_URL }}/v1/health | grep -q '"ok"'

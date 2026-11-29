@@ -169,14 +169,16 @@ class _Reader:
                             step=0.05,
                             value=self.opacity,
                             on_change=lambda e: self.set_opacity(e.value),
-                        ).props("dark color=orange" + ("" if show_heat else " disable")).classes("w-32").mark("opacity")
-                        ui.button("−", on_click=lambda: self.set_zoom(-0.5)).props("flat dense color=white").mark(
-                            "zoom-out"
-                        )
+                        ).props(
+                            'dark color=orange aria-label="Heat-map opacity"' + ("" if show_heat else " disable")
+                        ).classes("w-32").mark("opacity")
+                        ui.button("−", on_click=lambda: self.set_zoom(-0.5)).props(
+                            'flat dense color=white aria-label="Zoom out"'
+                        ).mark("zoom-out")
                         ui.label(f"{self.zoom:.1f}×").mark("zoom-level")
-                        ui.button("+", on_click=lambda: self.set_zoom(0.5)).props("flat dense color=white").mark(
-                            "zoom-in"
-                        )
+                        ui.button("+", on_click=lambda: self.set_zoom(0.5)).props(
+                            'flat dense color=white aria-label="Zoom in"'
+                        ).mark("zoom-in")
                         ui.label("1–4 views").classes("text-xs")
 
     def panel(self) -> None:

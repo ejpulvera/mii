@@ -89,9 +89,8 @@ def register_page(
                         ("Accepted by reader" if decision == "accept" else f"Reader changed the tier to {reader}")
                         + (f" · BI-RADS {BIRADS[birads]}" if birads else "")
                     ).classes("font-bold")
-                ui.label("Reader impression").classes("font-bold mt-2")
                 impression = (
-                    ui.textarea(value=(info["review"] or (None, None, None, ""))[3] or "")
+                    ui.textarea("Reader impression", value=(info["review"] or (None, None, None, ""))[3] or "")
                     .props("outlined autogrow")
                     .classes("w-full")
                     .mark("impression")
