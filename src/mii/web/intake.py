@@ -9,14 +9,16 @@ from typing import Any
 
 from nicegui import events, run, ui
 
+from mii import jobs
 from mii.db.models import Patient
 from mii.db.session import session_scope
 from mii.domain.access import Screen
+from mii.domain.analysis import MAX_RETRIES
 from mii.domain.audit import Action
 from mii.domain.cases import DENSITIES, EDITABLE, Status
 from mii.domain.images import MAX_UPLOAD_BYTES, SLOTS, IntakeError, Laterality, View, slot_label
 from mii.domain.validators import ValidationError, age_group, validate_patient_code
-from mii.services import audit
+from mii.services import analysis, audit
 from mii.services.cases import (
     CaseError,
     add_image,
@@ -157,6 +159,8 @@ def _render_case(case_id: str, user_id: str) -> None:
             images = {(Laterality(i.laterality), View(i.view)): i for i in case_images(db, case.case_id)}
             ready = case_readiness(db, case)
             status = Status(case.status)
+            error = case.analysis_error
+            model = ", ".join(sorted({r.model_version_id for r in analysis.results(db, case.case_id)}))
             info = (
                 f"{patient.pseudonym_code if patient else ''} · age group "
                 f"{age_group(patient.birth_year, case.exam_date.year) if patient else ''} · exam {case.exam_date} · "
@@ -165,9 +169,8 @@ def _render_case(case_id: str, user_id: str) -> None:
         editable = status in EDITABLE
         ui.label(info).style(f"color:{T['ink2']}")
         with ui.row().classes("items-center gap-3"):
-            ui.label(STATUS_TEXT[status]).classes("font-bold").style(
-                f"color:{T['pine'] if status is Status.READY else T['mid']}"
-            )
+            colour = {Status.READY: "pine", Status.COMPLETED: "pine", Status.FAILED: "high"}.get(status, "mid")
+            ui.label(STATUS_TEXT[status]).classes("font-bold").style(f"color:{T[colour]}")
             for lat in Laterality:
                 ui.label(f"{BREAST[lat]}: {ready.breasts[lat]}").classes("text-sm px-3 py-1 rounded-full").style(
                     f"background:{T['pine_s'] if ready.breasts[lat] == 'two views' else T['mid_s']}"
@@ -175,13 +178,48 @@ def _render_case(case_id: str, user_id: str) -> None:
         with ui.grid(columns=2).classes("gap-4 w-full max-w-4xl"):
             for lat, view in SLOTS:
                 _slot(case_id, user_id, lat, view, images.get((lat, view)), editable, body.refresh)
-        for reason in ready.reasons:
-            ui.label(reason).style(f"color:{T['mid']}")
+        if editable:
+            for reason in ready.reasons:
+                ui.label(reason).style(f"color:{T['mid']}")
+
+        async def run_analysis() -> None:
+            try:
+                with session_scope() as db:
+                    case = get_case(db, case_id)
+                    assert case is not None
+                    analysis.submit(db, case, by=uuid.UUID(user_id))
+            except analysis.AnalysisError as exc:
+                ui.notify(str(exc), type="warning")
+                return
+            await jobs.enqueue(case_id)
+            body.refresh()
+
         with ui.row().classes("items-center gap-4"):
-            ui.button("Run analysis").props("disable").tooltip("Analysis is connected in Sprint 3.")
-            ui.label("Images save as you upload them. Analysis is connected in Sprint 3.").classes("text-sm").style(
-                f"color:{T['ink3']}"
-            )
+            if status in (Status.DRAFT, Status.READY):
+                button = ui.button("Run analysis", on_click=run_analysis)
+                if status is not Status.READY:
+                    button.props("disable")
+                ui.label("Images save as you upload them. Run analysis when every view you have is uploaded.").classes(
+                    "text-sm"
+                ).style(f"color:{T['ink3']}")
+            elif status in (Status.QUEUED, Status.ANALYSING):
+                ui.spinner(size="md").style(f"color:{T['pine']}")
+                ui.label("Analysing each breast. This takes under a minute; you can leave this page.").props(
+                    'role="status"'
+                )
+                ui.timer(3, body.refresh, once=True)
+                if error:
+                    ui.label(f"Retrying after: {error}").classes("text-sm").style(f"color:{T['mid']}")
+            elif status is Status.COMPLETED:
+                ui.icon("check_circle").style(f"color:{T['pine']}")
+                ui.label(f"Analysis completed with {model}. The case is on the radiologist's worklist.").props(
+                    'role="status"'
+                )
+            elif status is Status.FAILED:
+                ui.label(f"Analysis failed after {MAX_RETRIES} retries: {error}").props('role="alert"').style(
+                    f"color:{T['high']}"
+                )
+                ui.button("Try again", on_click=run_analysis)
 
     ui.label("Mammograms: CC + MLO of each breast, scored together. DICOM, PNG or JPEG, up to 50 MB.").style(
         f"color:{T['ink2']}"

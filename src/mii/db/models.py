@@ -1,14 +1,15 @@
 """SQLModel tables (SRS ERD). Change a table only together with a new Alembic migration.
 
-Sprint 1: user, audit_log. Sprint 2: patient, case, image.
+Sprint 1: user, audit_log. Sprint 2: patient, case, image. Sprint 3: model_version, breast_result.
 """
 
 from __future__ import annotations
 
 import uuid
 from datetime import UTC, date, datetime
+from typing import Any
 
-from sqlalchemy import BigInteger, Column, DateTime, Integer, UniqueConstraint
+from sqlalchemy import JSON, BigInteger, Column, DateTime, Integer, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 
@@ -72,7 +73,9 @@ class ExamCase(SQLModel, table=True):
     facility: str = Field(max_length=120)
     density: str | None = Field(default=None, max_length=8)  # BI-RADS A-D, or None if unknown
     status: str = Field(default="draft", max_length=16, index=True)  # mii.domain.cases.Status
-    priority_tier: str | None = Field(default=None, max_length=16)  # set by analysis (Sprint 3)
+    priority_tier: str | None = Field(default=None, max_length=16)  # higher of the breast tiers (FR-10)
+    analysis_attempts: int = 0
+    analysis_error: str = Field(default="", max_length=500)
     created_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
     updated_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
 
@@ -97,3 +100,40 @@ class CaseImage(SQLModel, table=True):
     check_message: str = Field(default="", max_length=500)
     uploaded_by: uuid.UUID = Field(foreign_key="app_user.user_id")
     uploaded_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
+
+
+class ModelVersion(SQLModel, table=True):
+    """A model bundle that passed validation (FR-24). Exactly one is active; analysis uses only that one."""
+
+    __tablename__ = "model_version"
+
+    model_version_id: str = Field(primary_key=True, max_length=64)  # e.g. mii-cbis-3.0
+    bundle_sha256: str = Field(max_length=64)
+    platt_a: float | None = None
+    platt_b: float | None = None
+    t_low: float
+    t_high: float
+    metrics_json: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    validated_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))
+    deployed_at: datetime | None = Field(default=None, sa_column=Column(DateTime(timezone=True), nullable=True))
+    is_active: bool = False
+
+
+class BreastResult(SQLModel, table=True):
+    """One breast's analysis (FR-09 to FR-11). Heat-maps are encrypted PNGs in Blob storage, listed in heatmaps_json."""
+
+    __tablename__ = "breast_result"
+    __table_args__ = (UniqueConstraint("case_id", "laterality", name="uq_breast_result_case_side"),)
+
+    result_id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
+    case_id: uuid.UUID = Field(foreign_key="exam_case.case_id", index=True)
+    laterality: str = Field(max_length=1)
+    model_version_id: str = Field(foreign_key="model_version.model_version_id", max_length=64)
+    n_views: int
+    probability_raw: float  # before calibration, kept for audit (FR-10)
+    probability_cal: float
+    tier: str = Field(max_length=16)
+    contributions_json: dict[str, Any] = Field(default_factory=dict, sa_column=Column(JSON, nullable=False))
+    heatmaps_json: list[dict[str, Any]] = Field(default_factory=list, sa_column=Column(JSON, nullable=False))
+    latency_s: float | None = None
+    created_at: datetime = Field(default_factory=utcnow, sa_column=Column(DateTime(timezone=True), nullable=False))

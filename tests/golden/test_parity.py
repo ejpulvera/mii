@@ -69,3 +69,27 @@ def test_golden_case_reproduced(client, i):
     assert got["risk_tier"] == case["risk_tier"]
     assert got["heatmap_signature"]["max_row"] == case["heatmap"]["max_row"]
     assert got["heatmap_png_base64"]
+
+
+def test_views_carry_original_geometry_heatmaps(client):
+    case = _golden()["cases"][0]
+    files = {
+        f: (Path(n).name, (Path(BUNDLE) / "golden" / n).read_bytes())
+        for f, n in zip(["file", "file2"], case.get("files", [case["file"]]), strict=False)
+    }
+    got = client.post("/v1/predict", files=files, headers={"X-MII-Secret": os.environ["MII_INFERENCE_SECRET"]}).json()
+    if "views" not in got:
+        pytest.skip("not a v4 bundle")
+    for view in got["views"]:
+        assert view["heatmap_original_png_base64"]
+        width, height = view["geometry"]["original_size"]
+        x, y, w, h = view["geometry"]["crop_box"]
+        assert 0 <= x and 0 <= y and x + w <= width and y + h <= height
+
+
+def test_validate_endpoint_reproduces_the_golden_set(client):
+    r = client.post("/v1/validate", headers={"X-MII-Secret": os.environ["MII_INFERENCE_SECRET"]})
+    assert r.status_code == 200
+    report = r.json()
+    assert report["passed"], report
+    assert len(report["bundle_sha256"]) == 64

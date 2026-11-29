@@ -22,8 +22,8 @@ class Thresholds:
     t_high: float
 
     def __post_init__(self) -> None:
-        if not 0.0 <= self.t_low < self.t_high <= 1.0:
-            raise ValueError("thresholds must satisfy 0 <= t_low < t_high <= 1")
+        if not 0.0 <= self.t_low <= self.t_high <= 1.0:  # equal thresholds = no Intermediate tier
+            raise ValueError("thresholds must satisfy 0 <= t_low <= t_high <= 1")
 
 
 def assign_tier(p: float, th: Thresholds) -> Tier:
