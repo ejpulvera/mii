@@ -148,7 +148,13 @@ class FakeInference:
             "bundle_sha256": self.sha,
             "thresholds": self.thresholds,
             "calibration": {"a": 1.196, "b": -0.155},
-            "model_card": {"name": "MII"},
+            "model_card": {
+                "name": "MII",
+                "version": self.version,
+                "intended_use": "Decision support only.",
+                "internal_test": {"ROC_AUC": 0.805, "ROC_AUC_95CI": [0.746, 0.857]},
+                "limitations": ["Research prototype; not a cleared medical device."],
+            },
         }
         if request.url.path == "/v1/model":
             return httpx.Response(200, json=info)

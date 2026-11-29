@@ -13,7 +13,7 @@ from mii.domain.analysis import MAX_RETRIES, case_tier, check_tier, contribution
 from mii.domain.audit import Action
 from mii.domain.cases import Status
 from mii.domain.images import Laterality, View
-from mii.domain.triage import Thresholds
+from mii.domain.triage import Thresholds, assign_tier
 from mii.services import audit, models_registry
 from mii.services.cases import case_images, case_readiness, get_case
 from mii.services.inference_client import InferenceClient
@@ -75,7 +75,10 @@ def run(session: Session, case_id: str, client: InferenceClient, store: ImageSto
         if res.get("model_version") != mv.model_version_id:
             raise models_registry.ModelNotActive("the model changed during the analysis")
         p_cal = float(res["probability_malignant"])
-        tier = check_tier(p_cal, str(res["risk_tier"]), thresholds)
+        if (mv.t_low, mv.t_high) == (mv.bundle_t_low, mv.bundle_t_high):
+            tier = check_tier(p_cal, str(res["risk_tier"]), thresholds)  # the service must agree with the rule
+        else:
+            tier = assign_tier(p_cal, thresholds)  # locally approved thresholds (FR-23, NFR-12) take precedence
         heatmaps = []
         for image, view in zip(images, res.get("views", []), strict=False):
             png = view.get("heatmap_original_png_base64")
