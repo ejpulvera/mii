@@ -35,3 +35,4 @@ kaggle.json
 .ruff_cache/
 mii-bundles/
 .DS_Store
+.nicegui/

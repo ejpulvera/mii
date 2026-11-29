@@ -56,6 +56,7 @@ inference-v2 = [
 dev = [
   "pytest>=8.2",
   "pytest-bdd>=7.2",
+  "pytest-asyncio>=0.24",
   "pytest-cov>=5.0",
   "hypothesis>=6.100",
   "playwright>=1.45",
@@ -87,10 +88,13 @@ extend-exclude = ["research"]
 select = ["E", "F", "I", "B", "UP", "S"]
 ignore = ["S101"]
 
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106"]  # test accounts have made-up passwords
+
 [tool.mypy]
 python_version = "3.12"
 strict = true
-packages = ["mii.domain"]
+packages = ["mii.domain", "mii.services"]
 mypy_path = "src"
 
 [tool.pytest.ini_options]
@@ -98,6 +102,9 @@ pythonpath = ["src"]
 testpaths = ["tests"]
 bdd_features_base_dir = "tests/features"
 addopts = "-q"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+main_file = "src/mii/web/__main__.py"  # NiceGUI's simulated browser starts the app from here
 
 [tool.coverage.run]
 source = ["src/mii"]
