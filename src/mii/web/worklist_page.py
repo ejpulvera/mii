@@ -15,7 +15,7 @@ from mii.domain.access import Role, Screen, allowed
 from mii.domain.triage import Tier
 from mii.domain.worklist import DATE_WINDOWS, STATUSES, Row, filter_rows
 from mii.services import models_registry, worklist
-from mii.web import layout
+from mii.web import layout, shortcuts
 from mii.web.components import TIER_COLOUR, keys_hint, probability_bar_html, tier_badge_html, tier_icon_svg
 from mii.web.theme import T
 
@@ -53,17 +53,36 @@ def register_page(
             "sel": 0,
         }
 
-        def set_filter(**kw: Any) -> None:
-            state.update(sel=0, **kw)
+        def load() -> None:
+            """One read of the list for the cards, the chips and the table, so their numbers always agree.
+
+            The cards and the "All" chip count every case that passes the status, date and search filters, per
+            tier; the table also applies the tier filter.
+            """
+            with session_scope() as db:
+                all_rows = worklist.rows(db, include_reviewed=state["status"] != "Awaiting read")
+                mv = models_registry.active(db)
+                state["analysing"] = worklist.in_progress_count(db)
+            state["thresholds"] = (mv.t_low, mv.t_high) if mv else (0.165, 0.504)
+            base = filter_rows(all_rows, status=state["status"], window=state["window"], search=state["search"])
+            state["base"] = base
+            state["counts"] = {t: sum(1 for r in base if r.tier is t) for t in Tier}
+            state["shown"] = [r for r in base if state["tier"] == "All" or r.tier.value == state["tier"]]
+            state["sel"] = min(state["sel"], max(len(state["shown"]) - 1, 0))
+
+        def redraw() -> None:
+            load()
             stats.refresh()
             chips.refresh()
             table.refresh()
 
+        def set_filter(**kw: Any) -> None:
+            state.update(sel=0, **kw)
+            redraw()
+
         @ui.refreshable
         def stats() -> None:
-            with session_scope() as db:
-                unread = worklist.unread_counts(db)
-                analysing = worklist.in_progress_count(db)
+            caption = STAT_TEXT if state["status"] == "Awaiting read" else {t: state["status"].lower() for t in Tier}
             with ui.element("div").classes("mii-stats"):
                 for tier in Tier:
                     on = state["tier"] == tier.value
@@ -77,19 +96,18 @@ def register_page(
                     ):
                         ui.html(
                             f'<div class="k" style="color:{T[TIER_COLOUR[tier][0]]}">{tier_icon_svg(tier, 18)}'
-                            f'{tier.value}</div><div class="v"><b>{unread.get(tier, 0)}</b>'
-                            f"<span>{STAT_TEXT[tier]}</span></div>"
+                            f'{tier.value}</div><div class="v"><b>{state["counts"][tier]}</b>'
+                            f"<span>{caption[tier]}</span></div>"
                         )
-                with ui.element("div").classes("mii-glass mii-stat").style("cursor:default"):
+                with ui.element("div").classes("mii-glass mii-stat").style("cursor:default").mark("stat-progress"):
                     ui.html(
                         f'<div class="k" style="color:{T["pine"]}">{SPINNER}In progress</div>'
-                        f'<div class="v"><b>{analysing}</b><span>analysing</span></div>'
+                        f'<div class="v"><b>{state["analysing"]}</b><span>analysing</span></div>'
                     )
 
         @ui.refreshable
         def chips() -> None:
-            n_all = len(state.get("unfiltered", []))
-            for label, value in [(f"All {n_all}", "All"), *[(t.value, t.value) for t in Tier]]:
+            for label, value in [(f"All {len(state['base'])}", "All"), *[(t.value, t.value) for t in Tier]]:
                 on = state["tier"] == value
                 ui.button(label, on_click=lambda _=None, v=value: set_filter(tier=v)).props(
                     f'unelevated aria-pressed="{str(on).lower()}"'
@@ -97,18 +115,7 @@ def register_page(
 
         @ui.refreshable
         def table() -> None:
-            with session_scope() as db:
-                all_rows = worklist.rows(db, include_reviewed=state["status"] != "Awaiting read")
-                mv = models_registry.active(db)
-                thresholds = (mv.t_low, mv.t_high) if mv else (0.165, 0.504)
-            state["unfiltered"] = filter_rows(
-                all_rows, status=state["status"], window=state["window"], search=state["search"]
-            )
-            shown = filter_rows(
-                all_rows, tier=state["tier"], status=state["status"], window=state["window"], search=state["search"]
-            )
-            state["shown"] = shown
-            state["sel"] = min(state["sel"], max(len(shown) - 1, 0))
+            shown: list[Row] = state["shown"]
             first = (state["sel"] // PAGE_SIZE) * PAGE_SIZE  # the page that holds the selected row
             with layout.card("p-4 w-full mii-fade"):
                 with ui.element("div").classes("mii-table"):
@@ -116,11 +123,11 @@ def register_page(
                     if not shown:
                         ui.label("No cases match these filters.").classes("mii-faint px-4 py-6")
                     for i, r in enumerate(shown[first : first + PAGE_SIZE], start=first):
-                        _row(r, selected=i == state["sel"], can_read=can_read, thresholds=thresholds)
+                        _row(r, selected=i == state["sel"], can_read=can_read, thresholds=state["thresholds"])
                 if len(shown) > PAGE_SIZE:
                     _pager(first, len(shown), lambda sel: (state.update(sel=sel), table.refresh()))
-            chips.refresh()
 
+        load()
         stats()
         with ui.element("div").classes("mii-toolbar my-7"):
             with ui.row().classes("gap-[10px]").mark("filter-tier"):
@@ -138,27 +145,28 @@ def register_page(
                 "mii-pill w-80 max-w-full"
             ).mark("search").add_slot("prepend", '<q-icon name="search" />')
         table()
-        ui.timer(10, table.refresh)  # new results appear without reloading (FR-14: within 10 s)
-        ui.timer(10, stats.refresh)
+        ui.timer(10, redraw)  # new results and their counts appear without reloading (FR-14: within 10 s)
 
-        def on_key(e: Any) -> None:
-            if not e.action.keydown:
+        def move(step: int) -> None:
+            shown: list[Row] = state["shown"]
+            if not shown:
                 return
-            shown: list[Row] = state.get("shown", [])
-            key = str(e.key.name).lower()
-            if key in ("j", "k") and shown:
-                state["sel"] = (state["sel"] + (1 if key == "j" else -1)) % len(shown)
-                table.refresh()
+            state["sel"] = (state["sel"] + step) % len(shown)
+            table.refresh()
+            ui.run_javascript("document.querySelector('.mii-tr.sel')?.scrollIntoView({block: 'nearest'})")
+
+        def on_key(key: str) -> None:
+            shown: list[Row] = state["shown"]
+            if key == "j":
+                move(1)
+            elif key == "k":
+                move(-1)
             elif key == "enter" and shown and can_read:
                 ui.navigate.to(reading_path(shown[state["sel"]].case_id))
             elif key == "?":
-                ui.notify(
-                    "J next · K previous · Enter open · in a case: H heat-map, R reveal, A accept, O override, "
-                    "1-4 views, + / - zoom",
-                    multi_line=True,
-                )
+                shortcuts.show_help()
 
-        ui.keyboard(on_key=on_key)
+        shortcuts.on_key(on_key)
         with ui.row().classes("w-full items-center justify-between mt-5 gap-4"):
             keys_hint([("J", "next"), ("K", "previous"), ("Enter", "open"), ("?", "all shortcuts")])
             ui.label("Low-priority cases stay on the list and must be read.").classes("text-[13px] mii-muted")

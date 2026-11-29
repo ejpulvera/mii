@@ -1,14 +1,26 @@
 Feature: Accept or override (FR-17; TC-17)
-  Accept is one action. An override needs a tier, a BI-RADS category and a reason; lowering High to Low asks to confirm.
+  Every review records the reader's own BI-RADS category. Accept needs only that; an override also needs a tier and a
+  reason; lowering High to Low asks to confirm.
 
   Background:
     Given an analysed High case PT-2026-0301
 
   Scenario: Accept in one action
-    When the radiologist accepts it
+    When the radiologist accepts it with BI-RADS "4B"
     Then a review "accept" with reader tier "High" is stored with the reviewer and time
+    And the review records BI-RADS "4B"
     And the case status is "reviewed"
     And the audit log records the review
+
+  Scenario Outline: Accept needs the reader's BI-RADS category
+    When the radiologist accepts it with BI-RADS "<birads>"
+    Then the review is refused with "Choose a BI-RADS category"
+    And no review is stored
+
+    Examples:
+      | birads |
+      |        |
+      | 7      |
 
   Scenario Outline: An override cannot be saved without all three fields
     When the radiologist overrides it with tier "<tier>", BI-RADS "<birads>" and reason "<reason>"

@@ -24,6 +24,7 @@ class HistoryRow:
     reader_tier: str
     reviewer: str
     agreed: bool
+    birads: str | None = None  # the reader's BI-RADS category (required since accept records it too)
 
 
 def search(
@@ -62,8 +63,16 @@ def search(
     q = q.order_by(col(Review.created_at).desc()).limit(limit)
     return [
         HistoryRow(
-            r.case_id, code, pcode, r.created_at, r.model_tier, r.reader_tier, name, r.model_tier == r.reader_tier
-        )
+            r.case_id,
+            code,
+            pcode,
+            r.created_at,
+            r.model_tier,
+            r.reader_tier,
+            name,
+            r.model_tier == r.reader_tier,
+            r.birads,
+        )  # fmt: skip
         for r, code, pcode, name in session.exec(q).all()
     ]
 

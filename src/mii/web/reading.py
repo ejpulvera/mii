@@ -19,7 +19,7 @@ from mii.domain.triage import Tier
 from mii.domain.worklist import filter_rows
 from mii.services import analysis, audit, models_registry, review, worklist
 from mii.services.cases import case_images, get_case
-from mii.web import layout
+from mii.web import layout, shortcuts
 from mii.web.components import TIER_COLOUR, kbd_html, probability_bar_html, tier_icon_svg
 from mii.web.theme import T
 
@@ -89,6 +89,7 @@ class _Reader:
         self.opacity = 0.55
         self.zoom = 1.0
         self.left = REVEAL_SECONDS
+        self.birads: str | None = None  # the reader's BI-RADS category, needed for accept and override
 
     # ---------------------------------------------------------------- layout (wireframes W5, W5b)
     def render(self) -> None:
@@ -103,7 +104,7 @@ class _Reader:
             self.viewer_area = ui.element("div").classes("min-w-0")
             self.panel_area = ui.element("div").classes("min-w-0")
         self.draw()
-        ui.keyboard(on_key=self.on_key)
+        shortcuts.on_key(self.on_key)
         if not self.revealed:
             self.countdown = ui.timer(1, self.tick)
 
@@ -294,8 +295,17 @@ class _Reader:
             report.move(target_index=-1)
             report.mark("open-report")
             return
+        self.birads_select = (
+            ui.select(BIRADS, label="Your BI-RADS category", value=self.birads, on_change=self._set_birads)
+            .props('outlined stack-label options-dense hint="Needed to accept or override"')
+            .classes("w-full mii-above")
+            .mark("birads")
+        )
         with ui.element("div").classes("grid grid-cols-2 gap-[14px] w-full mt-1"):
-            with ui.button(on_click=self.accept).props('aria-keyshortcuts="A"').mark("accept"):
+            self.accept_btn = ui.button(on_click=self.accept).props('aria-keyshortcuts="A"').mark("accept")
+            if self.birads is None:
+                self.accept_btn.props("disable")
+            with self.accept_btn:
                 ui.html('Accept tier <span class="mii-kbd" style="color:#fff;border-color:rgba(255,255,255,.6);'
                         'margin-left:12px">A</span>')  # fmt: skip
             with (
@@ -308,6 +318,13 @@ class _Reader:
                         'margin-left:12px">O</span>')  # fmt: skip
         report.move(target_index=-1)
         report.props("disable").tooltip("Accept or override the tier first")
+
+    def _set_birads(self, e: Any) -> None:
+        self.birads = e.value
+        if e.value:
+            self.accept_btn.props(remove="disable")
+        else:
+            self.accept_btn.props("disable")
 
     def reveal_setting(self) -> None:
         def save(e: Any) -> None:
@@ -369,15 +386,22 @@ class _Reader:
     def accept(self) -> None:
         if not self.revealed or self.review is not None:
             return
+        if self.birads is None:  # A pressed before a category was chosen: open the list
+            ui.notify("Choose your BI-RADS category first.", type="warning", position="top-right")
+            self.birads_select.run_method("focus")
+            self.birads_select.run_method("showPopup")
+            return
         try:
             with session_scope() as db:
                 case = get_case(db, self.case_id)
                 assert case is not None
-                review.accept(db, case, by=self.user_id)
+                review.accept(db, case, by=self.user_id, birads=self.birads)
         except review.ReviewError as exc:
             ui.notify(str(exc), type="warning")
             return
-        ui.notify(f"{self.case.case_code}: tier {self.case.priority_tier} accepted.", type="positive")
+        ui.notify(
+            f"{self.case.case_code}: tier {self.case.priority_tier} accepted · BI-RADS {self.birads}.", type="positive"
+        )
         self._go_next()
 
     def override_dialog(self) -> None:
@@ -403,7 +427,7 @@ class _Reader:
                 .mark("override-tier")
             )
             birads = (
-                ui.select(BIRADS, label="BI-RADS category", on_change=lambda _: check())
+                ui.select(BIRADS, label="BI-RADS category", value=self.birads, on_change=lambda _: check())
                 .props("outlined stack-label")
                 .classes("w-full mii-above mt-6")
                 .mark("override-birads")
@@ -467,10 +491,7 @@ class _Reader:
             _ = tiers
         dialog.open()
 
-    def on_key(self, e: Any) -> None:
-        if not e.action.keydown:
-            return
-        key = str(e.key.name).lower()
+    def on_key(self, key: str) -> None:
         if key == "h":
             self.set_heat(not self.heat_on)
         elif key == "r":
@@ -483,6 +504,8 @@ class _Reader:
             target = self.next if key == "j" else self.prev
             if target:
                 ui.navigate.to(f"/read/{target}")
+        elif key == "?":
+            shortcuts.show_help()
         elif key in ("+", "="):
             self.set_zoom(0.5)
         elif key == "-":

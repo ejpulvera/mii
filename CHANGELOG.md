@@ -28,7 +28,24 @@ publishes the matching section below as the GitHub Release.
   thumbnails move to a row.
 - Technologists can see the images they uploaded (not heat-maps or results).
 
+- Accepting a tier now needs the radiologist's own BI-RADS category, as an override already did, so every
+  reviewed case records it. History shows it under the reader's tier ("BI-RADS not recorded" for reviews
+  saved before this change). The override dialog starts with the category already chosen.
+
+### Fixed
+- W2 worklist: the stat cards now count the cases that match the status, date and search filters, and the
+  **All N** chip shows the same total. Before, the numbers never changed.
+- W2 worklist: J and K move the highlighted row (it stayed on the first row) and scroll it into view, Enter
+  opens it, and ? lists the shortcuts.
+- Keyboard shortcuts on W2 and W5 kept working only until something was clicked. They now work after a chip,
+  a button or a drop-down filter has been used. They still pause while typing or while a dialog or list is open.
+- Security job: the sidebar CSS no longer looks like SQL to bandit, and `sentry-sdk` is held below 3 (version 3
+  renames the privacy option we set).
+
 ### Added
+- A **Keyboard shortcuts** dialog (press ?) on the worklist and the case result.
+- Tests: accept without a BI-RADS category is refused; the stat numbers follow the filters; the shortcuts work
+  after a filter is used (e2e, with an axe scan of the shortcuts dialog).
 - `tests/e2e/test_responsive.py`: at six screen sizes, every screen must load without scrolling sideways, and
   the sidebar must be shown or behind the menu button as expected.
 
