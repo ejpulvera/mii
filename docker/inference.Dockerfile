@@ -8,7 +8,7 @@ COPY src ./src
 COPY research/mii_core.py research/mii_fm.py research/mii_v4.py ./research/
 ENV MII_RESEARCH_DIR=/app/research
 # CPU-only PyTorch first (about 200 MB instead of several GB of CUDA libraries), then the rest
-RUN uv pip install --system --no-cache torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+RUN uv pip install --system --no-cache torch==2.15.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
 RUN uv pip install --system --no-cache ".[inference]"
 RUN useradd --create-home mii
 USER mii

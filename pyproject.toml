@@ -29,6 +29,7 @@ inference = [
   # v3 bundles (frozen encoders, PyTorch). Keep torch on the version recorded in the bundle's
   # bundle.json "library_versions" (the Dockerfile installs the CPU build of this version).
   "torch==2.15.0",
+  "torchvision==0.29.2",
   "timm>=1.0",                 # v4 backbones (EfficientNet-B3, DenseNet121, ResNet-50)
   "efficientnet_pytorch==0.7.1",  # v3 Mammo-CLIP encoders
   "fastapi>=0.115",
