@@ -7,8 +7,15 @@ updates:
       - dependency-name: "tensorflow-cpu"
       - dependency-name: "keras"
       - dependency-name: "torch"
+      # "versions" also blocks requirement-range updates (e.g. "<3" -> "<4"); "update-types" alone did not
       # sentry-sdk 3 renamed the privacy options (send_default_pii -> data_collection); move deliberately
       - dependency-name: "sentry-sdk"
-        update-types: ["version-update:semver-major"]
+        versions: [">=3"]
+      # the model bundle was built with numpy 1.x and OpenCV 4.11; golden parity is checked to 1e-4,
+      # and OpenCV's resize rounding alone moves a score by 7e-4, so these move only with a new bundle
+      - dependency-name: "numpy"
+        versions: [">=2"]
+      - dependency-name: "opencv-python-headless"
+        versions: [">=4.12"]
   - { package-ecosystem: github-actions, directory: "/", schedule: { interval: weekly } }
   - { package-ecosystem: docker, directory: "/docker", schedule: { interval: weekly } }
