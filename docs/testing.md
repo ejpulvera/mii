@@ -68,11 +68,18 @@ Of the 17 skipped tests:
 | Worklist service query, 500 open cases | ≤ 2 s | about 0.05 s |
 | Worklist page, 500 open cases, 1 user | ≤ 2 s | about 0.04–0.09 s |
 | 20 users, 500 open cases: worklist / history / model card p95 | ≤ 2 s | 0.6–1.4 s / 0.5–1.1 s / 0.3–1.4 s |
-| Inference p95 per breast, warm, 2 vCPU, release bundle | ≤ 30 s | to be measured on the Docker image (about 8.6 s on Paperspace) |
-| Inference cold start, Azure scale-to-zero | ≤ 120 s | to be measured after the first deployment |
+| Inference p95 per breast, warm, 2 vCPU, release bundle (production, Azure) | ≤ 30 s | 14 s (p50 13 s; 40 requests, 2 users, 0 failures) |
+| Inference cold start, Azure scale-to-zero (production) | ≤ 120 s | 33 s from zero replicas to `ok` |
+| 20 users on production (Heroku Basic dyno): worklist / history / model card p95 | ≤ 2 s | 0.94 s / 0.96 s / 0.99 s (883 requests, 0 failures) |
 
 The web figures come from two 90-second Locust runs with 20 users against one web process. Locust ran on
 the same 2-vCPU machine, so the numbers are pessimistic.
+
+The production figures were taken on 30 Nov 2026 against release 1.0.1, from a laptop in the Philippines
+(Locust in `tests/load/locustfile.py`). The inference run used the first golden case of `mii-cbis-3.0`; the
+service is Azure Container Apps in East Asia with 2 vCPU and 4 GiB. The web run signed in as a radiologist
+and used https://mii.eusibpulvera.me. Production holds only a few cases, because synthetic cases are refused
+there, so the 500-case figures above remain the volume test.
 
 ## Defects found in Sprint 6
 
@@ -91,6 +98,28 @@ Every fix came with a regression test.
 
 Open defects at release: none critical, none high.
 
+## Production checks (release 1.0.1, 30 Nov 2026)
+
+| Check | Result |
+|---|---|
+| Deploy smoke tests (`deploy.yml`): version, security headers, Secure cookie, model loaded | passed on v1.0.0 and v1.0.1 |
+| Model validation on Azure (FR-24): golden set re-scored by the deployed service, then activated | passed |
+| One golden case end to end: register, analyse, read, accept with BI-RADS, sign the PDF | passed |
+| Plain `http://` is redirected to `https://` | passed (308) |
+| Restore drill (TC-30): backup `b001` restored into a separate database, then `mii.cli verify-db` | all 6 checks ok: tables present, migration at head (0005), no orphan results, 1 active model, audit log refused an update; row counts matched production |
+| Nightly backups | scheduled, 02:00 Asia/Manila |
+
+## Defects found during the release
+
+| Severity | Defect | Fix |
+|---|---|---|
+| High | The web app crashed at its first start on Heroku. The Python buildpack sets `WEB_CONCURRENCY=2`, and NiceGUI refuses more than one worker. Tests never set that variable, so they missed it. | `workers=1` in `ui.run`, with a regression test (1.0.1). Production also sets `WEB_CONCURRENCY=1`. |
+| Medium | Users created from the administrator screen cannot change their temporary password: the screen says they choose their own, but no page lets them (FR-22). | Open. Until it is fixed, an administrator resets a password with a one-off command. |
+| Low | The deploy smoke test failed while the model service was still loading after a cold start (`{"status":"warming"}`). | The test now waits for `ok` and fails at once on `error` (1.0.1). |
+| Low | Plain `http://` was served without a redirect, so a first visit could skip HTTPS. | 308 redirect in production (1.0.1). |
+
+Open defects after 1.0.1: one medium (password change).
+
 ## Exit criteria (SRS 13.6)
 
 | Criterion | Status |
@@ -99,10 +128,10 @@ Open defects at release: none critical, none high.
 | No open critical or high defects | met |
 | Coverage ≥ 85% overall, ≥ 95% domain | met (95.1%, 100%) |
 | Golden parity passes for the release bundle | met (18/18 in Docker) |
-| NFR-02 latency targets met | web met; inference to confirm with the release bundle |
+| NFR-02 latency targets met | met: web p95 under 1 s in production, inference p95 14 s, cold start 33 s |
 | Zero serious axe violations | met (zero of any impact) |
 | Security scans clean | met |
-| Smoke tests pass in production | checked by `deploy.yml` on the v1.0.0 tag |
+| Smoke tests pass in production | met (v1.0.0 and v1.0.1) |
 
 The heuristic review (SRS 13.8) is done by the developer and the adviser on the deployed release. Findings
 rated 3 or 4 are logged as high-severity issues.
