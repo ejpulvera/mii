@@ -1,6 +1,6 @@
 [project]
 name = "mii"
-version = "1.0.0"
+version = "1.0.1"
 description = "MII (says 'M2'): Mammographic Implicit Insight, a breast cancer risk-triage CDSS"
 requires-python = ">=3.12"
 dependencies = [

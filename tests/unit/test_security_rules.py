@@ -98,3 +98,26 @@ def test_web_runs_as_one_worker_even_when_heroku_asks_for_more(monkeypatch: pyte
     monkeypatch.setenv("WEB_CONCURRENCY", "2")
     assert uvicorn.Config("mii.web.app:app", workers=1).workers == 1  # an explicit value wins over the variable
     assert "workers=1" in inspect.getsource(web_app.main)
+
+
+def test_plain_http_is_sent_to_https_in_production_only() -> None:
+    """Heroku ends TLS at its router and passes X-Forwarded-Proto; http visitors get a permanent redirect."""
+    from starlette.applications import Starlette
+    from starlette.responses import PlainTextResponse
+    from starlette.routing import Route
+    from starlette.testclient import TestClient
+
+    def page(request: object) -> PlainTextResponse:
+        return PlainTextResponse("page")
+
+    def client(production: bool) -> TestClient:
+        site = Starlette(routes=[Route("/login", page)])
+        site.add_middleware(security.SecurityHeaders, production=production)
+        return TestClient(site, base_url="http://mii.example", follow_redirects=False)
+
+    sent = client(True).get("/login?next=/worklist", headers={"X-Forwarded-Proto": "http"})
+    assert sent.status_code == 308
+    assert sent.headers["location"] == "https://mii.example/login?next=/worklist"
+    assert "Strict-Transport-Security" in sent.headers
+    assert client(True).get("/login", headers={"X-Forwarded-Proto": "https"}).text == "page"
+    assert client(False).get("/login", headers={"X-Forwarded-Proto": "http"}).text == "page"  # local and tests
