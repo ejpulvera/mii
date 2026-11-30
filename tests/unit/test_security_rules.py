@@ -85,3 +85,16 @@ def test_sentry_starts_with_our_privacy_options() -> None:
         assert options["before_send"] is scrub
     finally:
         sentry_sdk.init()  # no DSN: sends nothing
+
+
+def test_web_runs_as_one_worker_even_when_heroku_asks_for_more(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Heroku's buildpack sets WEB_CONCURRENCY=2; NiceGUI refuses to start with more than one worker."""
+    import inspect
+
+    import uvicorn
+
+    from mii.web import app as web_app
+
+    monkeypatch.setenv("WEB_CONCURRENCY", "2")
+    assert uvicorn.Config("mii.web.app:app", workers=1).workers == 1  # an explicit value wins over the variable
+    assert "workers=1" in inspect.getsource(web_app.main)
