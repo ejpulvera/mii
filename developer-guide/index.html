@@ -1,0 +1,836 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Mammographic Implicit Insight (says "M2")">
+      
+      
+      
+      
+        <link rel="prev" href="../admin-guide/">
+      
+      
+        <link rel="next" href="../security/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Developer guide - MII documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Atkinson+Hyperlegible:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Atkinson Hyperlegible";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../stylesheets/mii.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#developer-guide" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="MII documentation" class="md-header__button md-logo" aria-label="MII documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MII documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Developer guide
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="MII documentation" class="md-nav__button md-logo" aria-label="MII documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    MII documentation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../admin-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Administrator guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer guide
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#local-set-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local set-up
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tests
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tests">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#load-tests-tc-27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Load tests (TC-27)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#continuous-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Continuous integration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conventions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conventions
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing and release report
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#local-set-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local set-up
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tests" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tests
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Tests">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#load-tests-tc-27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Load tests (TC-27)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#continuous-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Continuous integration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conventions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conventions
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="developer-guide">Developer guide</h1>
+<h2 id="architecture">Architecture</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Code</th>
+<th>Runs on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Web app: NiceGUI pages, FastAPI routes, Procrastinate worker</td>
+<td><code>src/mii/web</code>, <code>src/mii/jobs</code></td>
+<td>Heroku Basic dyno</td>
+</tr>
+<tr>
+<td>Domain rules, kept free of I/O</td>
+<td><code>src/mii/domain</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>Services: database, storage, inference client, reports, exports</td>
+<td><code>src/mii/services</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>Database: SQLModel tables, Alembic migrations, append-only audit triggers</td>
+<td><code>src/mii/db</code></td>
+<td>Heroku Postgres</td>
+</tr>
+<tr>
+<td>Inference service: FastAPI wrapping the research <code>CDSSPredictor</code></td>
+<td><code>src/mii/inference</code>, <code>research/</code></td>
+<td>Azure Container Apps</td>
+</tr>
+</tbody>
+</table>
+<p>The web app never sees model weights. It sends each breast's CC and MLO views to <code>POST /v1/predict</code>. It
+stores the calibrated probability, the tier and the heat-maps, encrypted, and the case takes the higher of
+its two breasts' tiers.</p>
+<h2 id="local-set-up">Local set-up</h2>
+<div class="highlight"><pre><span></span><code>git clone https://github.com/ejpulvera/mii.git
+cd mii
+uv venv
+source .venv/bin/activate
+uv pip install -e ".[web,inference,dev]"
+cp .env.example .env
+docker compose up -d db azurite
+alembic upgrade head
+python -m mii.cli create-user --email a@clinic.example --name "A. Lim" --role administrator
+python -m mii.web
+</code></pre></div>
+<p>Run the inference service from its Docker image. That image is the parity reference; Apple-silicon resize
+differs by about 0.0007:</p>
+<div class="highlight"><pre><span></span><code>docker build -f docker/inference.Dockerfile -t mii-inference:local .
+docker run --rm --platform linux/amd64 -p 8001:8001 -v "$HOME/mii-bundles/mii-cbis-3.0:/bundle:ro" -e MII_BUNDLE_DIR=/bundle -e MII_INFERENCE_SECRET=dev mii-inference:local
+</code></pre></div>
+<h2 id="tests">Tests</h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Where</th>
+<th>Run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit, property (Hypothesis)</td>
+<td><code>tests/unit</code>, <code>tests/property</code></td>
+<td><code>pytest</code></td>
+</tr>
+<tr>
+<td>Feature (Gherkin, pytest-bdd)</td>
+<td><code>tests/features</code>, <code>tests/step_defs</code></td>
+<td><code>pytest</code></td>
+</tr>
+<tr>
+<td>Integration (SQLite and PostgreSQL)</td>
+<td><code>tests/integration</code></td>
+<td><code>MII_TEST_POSTGRES_URL=postgresql://... pytest</code></td>
+</tr>
+<tr>
+<td>UI (NiceGUI simulated browser)</td>
+<td><code>tests/ui</code></td>
+<td><code>pytest</code></td>
+</tr>
+<tr>
+<td>API fuzzing (Schemathesis)</td>
+<td><code>tests/integration/test_inference_api_schema.py</code></td>
+<td><code>pytest</code></td>
+</tr>
+<tr>
+<td>End-to-end, axe accessibility, keyboard-only</td>
+<td><code>tests/e2e</code></td>
+<td><code>MII_E2E=1 pytest tests/e2e</code></td>
+</tr>
+<tr>
+<td>Golden parity (needs a bundle)</td>
+<td><code>tests/golden</code></td>
+<td><code>MII_BUNDLE_DIR=... pytest tests/golden</code></td>
+</tr>
+<tr>
+<td>Load (Locust)</td>
+<td><code>tests/load/locustfile.py</code></td>
+<td>see below</td>
+</tr>
+</tbody>
+</table>
+<p>The end-to-end tests start the real web app and a stand-in inference service as separate processes. They
+drive Chromium through four journeys: model developer, technologist, radiologist and administrator. They
+also run an axe scan of every screen and two keyboard-only journeys. Install the browser once with
+<code>playwright install chromium</code>. On failure, a screenshot and a Playwright trace go to <code>reports/playwright/</code>;
+open the trace with <code>playwright show-trace</code>. All axe findings go to <code>reports/a11y.json</code>.</p>
+<h3 id="load-tests-tc-27">Load tests (TC-27)</h3>
+<p><strong>Inference</strong>, warm. The target is p95 ≤ 30 s per breast on 2 vCPU:</p>
+<div class="highlight"><pre><span></span><code>MII_BUNDLE_DIR=$HOME/mii-bundles/mii-cbis-3.0 MII_INFERENCE_SECRET=dev locust -f tests/load/locustfile.py InferenceUser --host http://localhost:8001 --headless -u 2 -r 1 -t 5m --csv reports/load-inference
+</code></pre></div>
+<p><strong>Web</strong>, with 500 open cases and 20 users. The target is p95 ≤ 2 s. Use a scratch database, never
+production:</p>
+<div class="highlight"><pre><span></span><code>python -m mii.cli seed-demo --cases 500 --by t@clinic.example
+python tests/load/session_cookie.py http://localhost:8080 r@clinic.example
+MII_LOAD_COOKIE='mii_session=...' locust -f tests/load/locustfile.py WebUser --host http://localhost:8080 --headless -u 20 -r 5 -t 3m --csv reports/load-web
+</code></pre></div>
+<p>The second command prints the session cookie to put in <code>MII_LOAD_COOKIE</code>. Locust exits with code 1 when a
+target is missed.</p>
+<h2 id="continuous-integration">Continuous integration</h2>
+<p><code>ci.yml</code> runs on every pull request. Branch protection requires all five jobs:</p>
+<ol>
+<li><strong>quality</strong>: ruff (lint and format) and mypy (strict on <code>mii.domain</code> and <code>mii.services</code>).</li>
+<li><strong>tests</strong>: the whole suite on SQLite and PostgreSQL 16 with Azurite. Coverage must be ≥ 85% overall and
+   ≥ 95% for <code>mii.domain</code>. JUnit and coverage reports are uploaded.</li>
+<li><strong>e2e</strong>: Playwright and axe on PostgreSQL. The reports are uploaded.</li>
+<li><strong>security</strong>: bandit (medium and above) and pip-audit.</li>
+<li><strong>build</strong>: both Docker images.</li>
+</ol>
+<p>Tags <code>v*.*.*</code> start <code>release.yml</code> (GitHub Release) and <code>deploy.yml</code> (Heroku, Azure and smoke tests).
+<code>docs.yml</code> publishes this site to GitHub Pages.</p>
+<h2 id="conventions">Conventions</h2>
+<ul>
+<li>Business rules go in <code>mii.domain</code> as plain functions with unit tests. Pages call services; services call
+  the domain.</li>
+<li>Every schema change is an Alembic migration (<code>alembic revision -m "..."</code>), and <code>alembic check</code> must be
+  clean.</li>
+<li>Every audited action uses <code>services.audit.record</code>. The audit table can't be updated or deleted.</li>
+<li>No patient names, ID numbers or dates of birth anywhere: not in code, test data, logs or Sentry.</li>
+<li>UI text follows the style guide. Tiers use a word, a shape and a colour, and the heat-map is described as
+  "regions that most influenced the score".</li>
+<li>Each sprint is merged as one pull request from its own branch.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

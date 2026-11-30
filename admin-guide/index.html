@@ -1,0 +1,934 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Mammographic Implicit Insight (says "M2")">
+      
+      
+      
+      
+        <link rel="prev" href="../user-guide/">
+      
+      
+        <link rel="next" href="../developer-guide/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Administrator guide - MII documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Atkinson+Hyperlegible:300,300i,400,400i,700,700i%7CJetBrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Atkinson Hyperlegible";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../stylesheets/mii.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#administrator-guide" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="MII documentation" class="md-header__button md-logo" aria-label="MII documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MII documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Administrator guide
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="MII documentation" class="md-nav__button md-logo" aria-label="MII documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    MII documentation
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Administrator guide
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Administrator guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#accounts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Accounts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#triage-thresholds-two-administrators" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Triage thresholds (two administrators)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exports
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#model-versions-model-developer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Model versions (model developer)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#backups-and-the-restore-drill-tc-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backups and the restore drill (TC-30)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#monitoring-and-outages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monitoring and outages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#operations-checklist-tc-32-nfr-11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Operations checklist (TC-32, NFR-11)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#releasing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Releasing
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../developer-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing and release report
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#accounts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Accounts
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#triage-thresholds-two-administrators" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Triage thresholds (two administrators)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#exports" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Exports
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#model-versions-model-developer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Model versions (model developer)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#backups-and-the-restore-drill-tc-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Backups and the restore drill (TC-30)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#monitoring-and-outages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Monitoring and outages
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#operations-checklist-tc-32-nfr-11" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Operations checklist (TC-32, NFR-11)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#releasing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Releasing
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="administrator-guide">Administrator guide</h1>
+<p>This guide is for administrators and the person who runs MII. It covers accounts, thresholds, exports and
+model versions, then configuration, backups, monitoring and releases.</p>
+<h2 id="accounts">Accounts</h2>
+<p><strong>The first administrator</strong> is created on the server:</p>
+<div class="highlight"><pre><span></span><code>heroku run python -m mii.cli create-user --email a@clinic.example --name "A. Lim" --role administrator
+</code></pre></div>
+<p>The password is asked for at a hidden prompt.</p>
+<p><strong>Everyone else</strong> is added on <strong>Administration → Users → Invite user</strong>:</p>
+<ul>
+<li>MII shows a temporary password once. Give it to the person in person or by phone, never by e-mail.</li>
+<li>Roles are Radiologic technologist, Radiologist, Administrator and Model developer.</li>
+<li>A role change applies on the user's next click.</li>
+<li><strong>Deactivate</strong> stops an account from signing in; <strong>Reactivate</strong> restores it. MII won't let you deactivate
+  yourself or remove the last active administrator.</li>
+<li><strong>Unlock</strong> clears a lockout after 5 wrong passwords. From the server, the same is
+  <code>python -m mii.cli unlock-user --email ...</code>.</li>
+</ul>
+<h2 id="triage-thresholds-two-administrators">Triage thresholds (two administrators)</h2>
+<p>The model sorts a breast into High when its probability is at least t_high, Low when it is below t_low,
+and Intermediate otherwise. A case takes the higher of its two breasts' tiers. The thresholds ship with the
+model bundle. They should be changed only after a local calibration study (NFR-12).</p>
+<ol>
+<li>One administrator enters new values and a reason, then clicks <strong>Propose</strong>.</li>
+<li>Nothing changes until a <strong>different</strong> administrator clicks <strong>Approve</strong>. Either can <strong>Reject</strong> it.</li>
+<li>New thresholds apply to cases analysed <strong>after</strong> approval. Cases already analysed keep their tier.</li>
+<li>Both administrators are recorded in the audit log.</li>
+</ol>
+<p>While the thresholds equal the bundle's, MII also checks each tier against the one the inference service
+computed.</p>
+<h2 id="exports">Exports</h2>
+<ul>
+<li><strong>Export results CSV</strong> is de-identified. Each case is a 16-character keyed hash, not its code. The file
+  has the exam month instead of the date, plus the model's and the reader's tiers and BI-RADS. It has no
+  patient codes and no free-text reasons. The hash key comes from <code>MII_FERNET_KEY</code>, so hashes stay the same
+  between exports.</li>
+<li><strong>Export audit log</strong> covers a date range: every sign-in, upload, view, decision, report, export and
+  refused access, with user and time.</li>
+<li>Every export is itself written to the audit log.</li>
+</ul>
+<h2 id="model-versions-model-developer">Model versions (model developer)</h2>
+<ol>
+<li>Load the new bundle into the inference service: set <code>MII_MODEL_VERSION</code> on the Container App, or
+   <code>MII_BUNDLE_DIR</code> locally.</li>
+<li>On <strong>Model versions</strong>, click <strong>Validate and activate this bundle</strong>. The service re-scores the bundle's
+   golden cases, and every probability must match the notebooks within 0.0001. Only then does the
+   version become active.</li>
+<li><strong>Rollback:</strong> point the Container App at the previous version (<code>az containerapp update ... --image ...:&lt;tag&gt;</code>
+   or set <code>MII_MODEL_VERSION</code> back), then click <strong>Activate (rollback)</strong> next to that version.</li>
+</ol>
+<h2 id="configuration">Configuration</h2>
+<p>Set these as Heroku config vars (web) or Container App secrets and variables (inference). Never put them in
+the repository.</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Where</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MII_ENVIRONMENT</code></td>
+<td>both</td>
+<td><code>production</code> turns on HSTS, Secure cookies and refuses missing secrets</td>
+</tr>
+<tr>
+<td><code>DATABASE_URL</code> / <code>MII_DATABASE_URL</code></td>
+<td>web</td>
+<td>PostgreSQL (Heroku sets <code>DATABASE_URL</code>)</td>
+</tr>
+<tr>
+<td><code>MII_SESSION_SECRET</code></td>
+<td>web</td>
+<td>signs the session cookie; 32+ random characters</td>
+</tr>
+<tr>
+<td><code>MII_FERNET_KEY</code></td>
+<td>web</td>
+<td>encrypts every stored image, heat-map and report; also keys the export hashes</td>
+</tr>
+<tr>
+<td><code>MII_STORAGE_CONNECTION</code></td>
+<td>web, inference</td>
+<td>Azure Blob connection string</td>
+</tr>
+<tr>
+<td><code>MII_INFERENCE_URL</code>, <code>MII_INFERENCE_SECRET</code></td>
+<td>web, inference</td>
+<td>where the model runs, and the shared secret</td>
+</tr>
+<tr>
+<td><code>MII_SENTRY_DSN</code></td>
+<td>both</td>
+<td>error reports (no request data, cookies, users or variables are sent)</td>
+</tr>
+<tr>
+<td><code>MII_MODEL_VERSION</code>, <code>MII_MODEL_CONTAINER</code></td>
+<td>inference</td>
+<td>which bundle to download from Blob storage</td>
+</tr>
+<tr>
+<td><code>MII_IMAGE_URL_HOSTS</code></td>
+<td>inference</td>
+<td>hosts <code>/v1/predict-url</code> may fetch from; empty turns it off</td>
+</tr>
+<tr>
+<td><code>MII_RUN_WORKER</code></td>
+<td>web</td>
+<td>run the analysis worker in the web process (default on)</td>
+</tr>
+</tbody>
+</table>
+<p>Make the secrets with:</p>
+<div class="highlight"><pre><span></span><code>python -c "import secrets; print(secrets.token_urlsafe(48))"
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+</code></pre></div>
+<p>The first command makes <code>MII_SESSION_SECRET</code>; the second makes <code>MII_FERNET_KEY</code>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Keep <code>MII_FERNET_KEY</code> safe</p>
+<p>Lose it and every stored image and report is unreadable. Store a copy in a password manager that two
+people can open. Changing it needs every file re-encrypted, which MII doesn't do automatically.</p>
+</div>
+<p>Changing <code>MII_SESSION_SECRET</code> signs everyone out, which is the right step after a suspected leak.</p>
+<h2 id="backups-and-the-restore-drill-tc-30">Backups and the restore drill (TC-30)</h2>
+<p>Heroku Postgres takes a daily logical backup once it is scheduled:</p>
+<div class="highlight"><pre><span></span><code>heroku pg:backups:schedule DATABASE_URL --at '02:00 Asia/Manila'
+heroku pg:backups
+</code></pre></div>
+<p>Heroku doesn't notify you when a scheduled backup fails. Do the <strong>restore drill</strong> once a month, and before
+every release:</p>
+<div class="highlight"><pre><span></span><code>heroku pg:backups:capture
+heroku pg:backups:download
+docker run -d --name mii-restore -e POSTGRES_USER=mii -e POSTGRES_PASSWORD=mii -p 55432:5432 postgres:16
+sleep 5
+docker exec -i mii-restore pg_restore --no-owner --no-acl -U mii -d mii &lt; latest.dump
+MII_DATABASE_URL=postgresql://mii:mii@localhost:55432/mii python -m mii.cli verify-db
+docker rm -f mii-restore
+rm latest.dump
+</code></pre></div>
+<p><code>verify-db</code> must print <code>ok</code> on every line:</p>
+<ul>
+<li>every table is present;</li>
+<li>the schema is at the latest migration;</li>
+<li>every result points to a case and a model;</li>
+<li>at most one model version is active;</li>
+<li>the audit log still refuses changes.</li>
+</ul>
+<p>It also prints the row counts; compare them with <code>heroku pg:info</code>. The dump contains pseudonymised
+records, so delete it afterwards and never copy it to a shared drive. Images and reports live in Blob
+storage. Turn on blob soft delete (14 days) in the storage account so a deleted file can be recovered.</p>
+<h2 id="monitoring-and-outages">Monitoring and outages</h2>
+<ul>
+<li><code>health.yml</code> checks the web app and the inference service every 6 hours. If either fails it opens a
+  GitHub issue labelled <code>critical</code>.</li>
+<li>Sentry reports errors from both services and, through its cron monitor, notices when the health check
+  stops running.</li>
+<li>If the inference service is down, analyses retry 3 times (15 s apart), then show "Analysis failed" with
+  <strong>Try again</strong>. Nothing is lost: the images stay stored. The first request after the service scales to
+  zero can take up to about 2 minutes (cold start).</li>
+</ul>
+<h2 id="operations-checklist-tc-32-nfr-11">Operations checklist (TC-32, NFR-11)</h2>
+<p>Monthly:</p>
+<ul class="task-list">
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Azure: a budget of $5 with alerts at 50%, 80% and 100% (Cost Management → Budgets). The Container App
+      keeps min replicas at 0.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Heroku: the Billing page shows charges covered by the student credit; the dyno is Basic and Postgres
+      is Essential-0.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Restore drill passed (above).</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Open <code>critical</code> issues: none.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Dependabot pull requests reviewed.</li>
+<li class="task-list-item"><label class="task-list-control"><input type="checkbox" disabled/><span class="task-list-indicator"></span></label> Note the month's cost in the project log. It must be $0 out of pocket.</li>
+</ul>
+<h2 id="releasing">Releasing</h2>
+<ol>
+<li>Every pull request runs CI: quality, tests, end-to-end and accessibility, security, build.</li>
+<li>Move the <code>[Unreleased]</code> notes in <code>CHANGELOG.md</code> under the new version, set <code>version</code> in
+   <code>pyproject.toml</code>, and merge.</li>
+<li>
+<p>Tag the merge commit:</p>
+<div class="highlight"><pre><span></span><code>git switch main
+git pull
+git tag -a v1.0.0 -m "MII 1.0.0"
+git push origin v1.0.0
+</code></pre></div>
+</li>
+<li>
+<p>The tag starts two workflows. <code>release.yml</code> publishes the GitHub Release from the changelog. <code>deploy.yml</code>
+   builds the inference image, deploys both services and runs the production smoke tests:</p>
+</li>
+<li>the version is right;</li>
+<li>the security headers and the Secure cookie are present;</li>
+<li>the model is loaded.</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
