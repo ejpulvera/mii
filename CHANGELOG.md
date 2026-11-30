@@ -5,6 +5,12 @@ publishes the matching section below as the GitHub Release.
 
 ## [Unreleased]
 
+### Fixed
+- The web app always runs as one worker. Heroku's Python buildpack sets `WEB_CONCURRENCY=2`, which NiceGUI
+  refuses, so the first production start crashed.
+- The deploy smoke test now waits while the model service is still warming up after a cold start, instead of
+  failing on its first `{"status":"warming"}` reply. It also prints what each check received.
+
 ## [1.0.0] - 2026-11-30
 
 First release: every functional requirement (FR-01 to FR-25) and the release exit criteria of the SRS.

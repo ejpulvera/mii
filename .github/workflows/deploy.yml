@@ -44,7 +44,9 @@ jobs:
     steps:
       - name: Web app is up and runs the tagged version
         run: |
-          curl --fail --silent --retry 10 --retry-delay 15 https://${{ vars.MII_DOMAIN }}/healthz | tee health.json
+          set -o pipefail
+          curl --fail --silent --show-error --retry 10 --retry-delay 15 --retry-all-errors https://${{ vars.MII_DOMAIN }}/healthz | tee health.json
+          echo
           grep -q "\"version\":\"${GITHUB_REF_NAME#v}\"" health.json
       - name: Security headers and HTTPS-only cookie are on
         run: |
@@ -53,4 +55,13 @@ jobs:
           grep -qi "^content-security-policy:" headers.txt
           grep -i "^set-cookie: mii_session" headers.txt | grep -qi "secure"
       - name: Inference service has the model loaded
-        run: curl --fail --retry 10 --retry-delay 15 ${{ vars.MII_INFERENCE_URL }}/v1/health | grep -q '"ok"'
+        # a cold start downloads and checks the bundle first, answering {"status":"warming"} meanwhile
+        run: |
+          for attempt in $(seq 1 30); do
+            curl --silent --max-time 60 ${{ vars.MII_INFERENCE_URL }}/v1/health > health.json || true
+            echo "attempt $attempt: $(cat health.json)"
+            grep -q '"status":"ok"' health.json && exit 0
+            grep -q '"status":"error"' health.json && exit 1
+            sleep 15
+          done
+          exit 1

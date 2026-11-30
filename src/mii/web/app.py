@@ -432,6 +432,7 @@ def main() -> None:
         port=int(os.environ.get("PORT", 8080)),
         reload=False,
         show=False,
+        workers=1,  # NiceGUI runs in one process; Heroku's Python buildpack sets WEB_CONCURRENCY=2 by default
         favicon="🩺",
         language="en-US",  # also sets <html lang>, which screen readers need (WCAG 3.1.1)
         storage_secret=storage_secret(settings),
