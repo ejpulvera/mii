@@ -19,7 +19,7 @@ from typing import Any
 from nicegui import app
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import RedirectResponse, Response
 
 TICKET_SECONDS = 30
 SESSION_MAX_AGE = 12 * 60 * 60
@@ -60,10 +60,15 @@ def headers(production: bool) -> dict[str, str]:
 class SecurityHeaders(BaseHTTPMiddleware):
     def __init__(self, app: Any, production: bool = False) -> None:
         super().__init__(app)
+        self.production = production
         self.headers = headers(production)
 
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
-        response = await call_next(request)
+        if self.production and request.headers.get("x-forwarded-proto") == "http":
+            # Heroku's router ends TLS and says how the browser came in; plain http never reaches a page
+            response: Response = RedirectResponse(str(request.url.replace(scheme="https")), status_code=308)
+        else:
+            response = await call_next(request)
         for k, v in self.headers.items():
             response.headers.setdefault(k, v)
         return response

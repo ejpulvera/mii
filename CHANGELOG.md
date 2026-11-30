@@ -5,7 +5,10 @@ publishes the matching section below as the GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-11-30
+
 ### Fixed
+- In production, plain `http://` requests are redirected to `https://` (308), keeping the path and query.
 - The web app always runs as one worker. Heroku's Python buildpack sets `WEB_CONCURRENCY=2`, which NiceGUI
   refuses, so the first production start crashed.
 - The deploy smoke test now waits while the model service is still warming up after a cold start, instead of
